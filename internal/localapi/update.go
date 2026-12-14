@@ -539,12 +539,12 @@ func (u *updateManager) Check(ctx context.Context, channel UpdateChannel, platfo
 	u.emit(u.Snapshot())
 
 	if _, err := u.validateUpdateURL(apiURL); err != nil {
-		return u.failCheck("update_check_failed", "更新检查地址不符合安全策略。"), err
+		return u.failCheck("update_check_failed", "Update check address violates the security policy."), err
 	}
 
 	client, err := u.httpClientFn()
 	if err != nil {
-		return u.failCheck("proxy_config_error", "代理配置无效，无法检查更新。"), err
+		return u.failCheck("proxy_config_error", "Invalid proxy settings; cannot check for updates."), err
 	}
 	if tr, ok := client.Transport.(*http.Transport); ok {
 		defer tr.CloseIdleConnections()
@@ -554,7 +554,7 @@ func (u *updateManager) Check(ctx context.Context, channel UpdateChannel, platfo
 	defer cancel()
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, apiURL, nil)
 	if err != nil {
-		return u.failCheck("update_check_failed", "更新检查地址无效。"), err
+		return u.failCheck("update_check_failed", "Invalid update check address."), err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", "AIS-Companion/"+core.Version)
@@ -564,23 +564,23 @@ func (u *updateManager) Check(ctx context.Context, channel UpdateChannel, platfo
 		if ctx.Err() != nil {
 			return u.cancelCheckState(), ctx.Err()
 		}
-		return u.failCheck("update_check_failed", "连接更新源失败，请检查网络或代理设置。"), err
+		return u.failCheck("update_check_failed", "Failed to connect to the update source. Check network or proxy settings."), err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return u.failCheck("update_check_failed", fmt.Sprintf("更新源返回异常状态码 HTTP %d。", resp.StatusCode)),
+		return u.failCheck("update_check_failed", fmt.Sprintf("Update source returned an abnormal HTTP status %d.", resp.StatusCode)),
 			fmt.Errorf("release api status %d", resp.StatusCode)
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxReleaseManifestBytes))
 	if err != nil {
-		return u.failCheck("update_check_failed", "读取更新清单失败。"), err
+		return u.failCheck("update_check_failed", "Failed to read the update manifest."), err
 	}
 
 	var releases []githubRelease
 	if err := json.Unmarshal(raw, &releases); err != nil {
 		var single githubRelease
 		if err2 := json.Unmarshal(raw, &single); err2 != nil || single.TagName == "" {
-			return u.failCheck("update_check_failed", "解析发行清单 JSON 失败。"), err
+			return u.failCheck("update_check_failed", "Failed to parse the release manifest JSON."), err
 		}
 		releases = []githubRelease{single}
 	}
@@ -653,17 +653,17 @@ func (u *updateManager) Check(ctx context.Context, channel UpdateChannel, platfo
 		info.AssetSize = asset.Size
 		if info.UpdateAvailable {
 			if _, verr := u.validateUpdateURL(asset.BrowserDownloadURL); verr != nil {
-				return u.failCheck("update_check_failed", "更新资产下载链接不符合安全策略。"), verr
+				return u.failCheck("update_check_failed", "Update asset download link violates the security policy."), verr
 			}
 			if checksumsURL == "" {
-				return u.failCheck("update_check_failed", "发行版缺少 SHA256SUMS 校验和文件，已拒绝提供未校验更新。"), errors.New("missing SHA256SUMS asset")
+				return u.failCheck("update_check_failed", "The release is missing the SHA256SUMS checksum file; unverified updates are refused."), errors.New("missing SHA256SUMS asset")
 			}
 			if _, verr := u.validateUpdateURL(checksumsURL); verr != nil {
-				return u.failCheck("update_check_failed", "校验和文件链接不符合安全策略。"), verr
+				return u.failCheck("update_check_failed", "Checksum file link violates the security policy."), verr
 			}
 			sum, err := fetchAssetSHA256(reqCtx, client, checksumsURL, asset.Name)
 			if err != nil {
-				return u.failCheck("update_check_failed", "无法读取更新资产的 SHA-256 校验和。"), err
+				return u.failCheck("update_check_failed", "Could not read the update asset SHA-256 checksum."), err
 			}
 			info.AssetSHA256 = sum
 		}
@@ -729,7 +729,7 @@ func (u *updateManager) StartDownload(destDir, overrideURL, overrideName, expect
 	if u.service == nil || u.service.lifetime == nil || u.service.lifetime.Err() != nil {
 		snap := u.status
 		snap.ErrorCode = "service_not_running"
-		snap.Error = "服务正在停止，无法开始更新下载。"
+		snap.Error = "The service is stopping; update download cannot start."
 		u.mu.Unlock()
 		return snap, ErrServiceStopping
 	}
@@ -762,19 +762,19 @@ func (u *updateManager) StartDownload(destDir, overrideURL, overrideName, expect
 		return snap, errors.New(message)
 	}
 	if dlURL == "" {
-		return reject("update_download_failed", "未找到可下载的更新资产，请先检查更新。")
+		return reject("update_download_failed", "No downloadable update asset found. Check for updates first.")
 	}
 	if !isValidSHA256Hex(wantHash) {
-		return reject("update_verify_failed", "缺少有效的 64 位 SHA-256 预期校验和，拒绝下载未校验更新包。")
+		return reject("update_verify_failed", "Missing a valid 64-character SHA-256 expected checksum; refusing to download an unverified update package.")
 	}
 	u.mu.Unlock()
 	urlInfo, verr := u.validateUpdateURL(dlURL)
 	u.mu.Lock()
 	if verr != nil {
-		return reject("update_download_failed", "更新下载链接不符合安全策略（仅允许受信任的 HTTPS 发行源）。")
+		return reject("update_download_failed", "Update download link violates the security policy (trusted HTTPS release sources only).")
 	}
 	if u.service.lifetime.Err() != nil {
-		return reject("service_not_running", "服务正在停止，无法开始更新下载。")
+		return reject("service_not_running", "The service is stopping; update download cannot start.")
 	}
 	if u.downloadDone != nil || u.checking {
 		snap := u.status
@@ -785,7 +785,7 @@ func (u *updateManager) StartDownload(destDir, overrideURL, overrideName, expect
 		assetName = path.Base(urlInfo.Path)
 	}
 	if !isSafeAssetFilename(assetName) {
-		return reject("update_download_failed", "更新文件名无效。")
+		return reject("update_download_failed", "Invalid update file name.")
 	}
 	if strings.TrimSpace(destDir) == "" {
 		cacheRoot := strings.TrimSpace(u.service.currentRuntimeConfig().CacheDir)
@@ -828,12 +828,12 @@ func (u *updateManager) StartDownload(destDir, overrideURL, overrideName, expect
 
 func (u *updateManager) runDownload(ctx context.Context, destDir, dlURL, assetName, expectedSHA256 string) {
 	if err := os.MkdirAll(destDir, 0o700); err != nil {
-		u.failDownload("update_download_failed", "无法创建更新下载目录。")
+		u.failDownload("update_download_failed", "Could not create the update download directory.")
 		return
 	}
 	client, err := u.httpClientFn()
 	if err != nil {
-		u.failDownload("proxy_config_error", "代理配置无效，无法下载更新。")
+		u.failDownload("proxy_config_error", "Invalid proxy settings; cannot download the update.")
 		return
 	}
 	if tr, ok := client.Transport.(*http.Transport); ok {
@@ -842,7 +842,7 @@ func (u *updateManager) runDownload(ctx context.Context, destDir, dlURL, assetNa
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, dlURL, nil)
 	if err != nil {
-		u.failDownload("update_download_failed", "更新下载链接无效。")
+		u.failDownload("update_download_failed", "Invalid update download link.")
 		return
 	}
 	req.Header.Set("User-Agent", "AIS-Companion/"+core.Version)
@@ -853,16 +853,16 @@ func (u *updateManager) runDownload(ctx context.Context, destDir, dlURL, assetNa
 			u.cancelState()
 			return
 		}
-		u.failDownload("update_download_failed", "下载更新失败，请检查网络连接后重试。")
+		u.failDownload("update_download_failed", "Update download failed. Check your network connection and retry.")
 		return
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		u.failDownload("update_download_failed", fmt.Sprintf("下载源返回异常状态码 HTTP %d。", resp.StatusCode))
+		u.failDownload("update_download_failed", fmt.Sprintf("Download source returned an abnormal HTTP status %d.", resp.StatusCode))
 		return
 	}
 	if resp.ContentLength > maxDownloadAssetBytes {
-		u.failDownload("update_download_failed", "更新文件超过允许大小上限。")
+		u.failDownload("update_download_failed", "Update file exceeds the allowed size limit.")
 		return
 	}
 	if resp.ContentLength > 0 {
@@ -875,7 +875,7 @@ func (u *updateManager) runDownload(ctx context.Context, destDir, dlURL, assetNa
 	finalPath := filepath.Join(destDir, assetName)
 	f, err := os.OpenFile(partPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
-		u.failDownload("update_download_failed", "无法创建临时下载文件。")
+		u.failDownload("update_download_failed", "Could not create the temporary download file.")
 		return
 	}
 	cleanupPart := func() {
@@ -894,12 +894,12 @@ func (u *updateManager) runDownload(ctx context.Context, destDir, dlURL, assetNa
 			written += int64(n)
 			if written > maxDownloadAssetBytes {
 				cleanupPart()
-				u.failDownload("update_download_failed", "更新文件超过允许大小上限。")
+				u.failDownload("update_download_failed", "Update file exceeds the allowed size limit.")
 				return
 			}
 			if _, werr := f.Write(buf[:n]); werr != nil {
 				cleanupPart()
-				u.failDownload("update_download_failed", "写入更新文件失败（磁盘空间或权限不足）。")
+				u.failDownload("update_download_failed", "Failed to write the update file (out of space or insufficient permission).")
 				return
 			}
 			_, _ = hasher.Write(buf[:n])
@@ -927,13 +927,13 @@ func (u *updateManager) runDownload(ctx context.Context, destDir, dlURL, assetNa
 				u.cancelState()
 				return
 			}
-			u.failDownload("update_download_failed", "下载过程中网络连接中断，请重试。")
+			u.failDownload("update_download_failed", "Network connection dropped during download. Please retry.")
 			return
 		}
 	}
 	if err := f.Sync(); err != nil {
 		cleanupPart()
-		u.failDownload("update_download_failed", "更新文件落盘校验失败。")
+		u.failDownload("update_download_failed", "Update file failed on-disk verification.")
 		return
 	}
 	_ = f.Close()
@@ -953,7 +953,7 @@ func (u *updateManager) runDownload(ctx context.Context, destDir, dlURL, assetNa
 	actualHash := strings.ToLower(hex.EncodeToString(hasher.Sum(nil)))
 	if !isValidSHA256Hex(expectedSHA256) || actualHash != expectedSHA256 {
 		_ = os.Remove(partPath)
-		u.failDownload("update_verify_failed", "下载文件 SHA-256 完整性校验失败，已自动清除损坏文件。")
+		u.failDownload("update_verify_failed", "Downloaded file failed SHA-256 integrity verification; the corrupt file was removed automatically.")
 		return
 	}
 	if ctx.Err() != nil {
@@ -963,7 +963,7 @@ func (u *updateManager) runDownload(ctx context.Context, destDir, dlURL, assetNa
 	}
 	if err := os.Rename(partPath, finalPath); err != nil {
 		_ = os.Remove(partPath)
-		u.failDownload("update_download_failed", "无法提交已下载的更新文件。")
+		u.failDownload("update_download_failed", "Could not commit the downloaded update file.")
 		return
 	}
 
@@ -1035,7 +1035,7 @@ func (u *updateManager) cancelCheckState() UpdateStatusSnapshot {
 	u.mu.Lock()
 	u.status.State = UpdateStateCancelled
 	u.status.ErrorCode = "cancelled"
-	u.status.Error = "更新检查已取消。"
+	u.status.Error = "Update check cancelled."
 	u.mu.Unlock()
 	snap := u.Snapshot()
 	u.emit(snap)
@@ -1046,7 +1046,7 @@ func (u *updateManager) cancelState() UpdateStatusSnapshot {
 	u.mu.Lock()
 	u.status.State = UpdateStateCancelled
 	u.status.ErrorCode = "cancelled"
-	u.status.Error = "更新下载已取消。"
+	u.status.Error = "Update download cancelled."
 	u.mu.Unlock()
 	snap := u.Snapshot()
 	u.emit(snap)

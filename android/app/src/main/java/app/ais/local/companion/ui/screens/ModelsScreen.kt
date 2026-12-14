@@ -67,10 +67,10 @@ fun ModelsScreen(
     ) {
         MonolithEditorialHeader(
             index = "03",
-            sectionName = "放射花萼",
-            subTag = "可见 $visibleCount / ${ui.models.size}",
-            title = "模型可用性矩阵",
-            subtitle = "管理同设备酒馆可见的模型目录，查看单模型能力标记与限流冷却。",
+            sectionName = "Model calyx",
+            subTag = "Visible $visibleCount / ${ui.models.size}",
+            title = "Model availability matrix",
+            subtitle = "Manage the model catalog visible to SillyTavern on this device; view per-model capability tags and rate-limit cooldowns.",
             symbol = BionicSymbolId.Models,
             gleamKey = ui.gleamKey,
         )
@@ -79,14 +79,14 @@ fun ModelsScreen(
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CeramicButton(
-                text = "刷新模型目录",
+                text = "Refresh model catalog",
                 onClick = onRefreshCatalog,
                 style = CeramicButtonStyle.PRIMARY,
                 enabled = ui.isRunningLike,
                 modifier = Modifier.weight(1f),
             )
             CeramicButton(
-                text = if (hiddenCount > 0) "恢复全部显示" else "重置冷却",
+                text = if (hiddenCount > 0) "Show all again" else "Reset cooldowns",
                 onClick = { onResetStates(hiddenCount > 0) },
                 style = CeramicButtonStyle.GHOST,
                 enabled = ui.isRunningLike && ui.models.isNotEmpty(),
@@ -99,8 +99,8 @@ fun ModelsScreen(
         MineralTextField(
             value = query,
             onValueChange = { query = it },
-            label = "筛选模型",
-            placeholder = "输入模型 ID 或关键词…",
+            label = "Filter models",
+            placeholder = "Enter model ID or keyword…",
             monospace = true,
         )
 
@@ -108,9 +108,9 @@ fun ModelsScreen(
 
         SegmentedMineralBar(
             options = listOf(
-                ModelFilter.ALL to "全部 (${ui.models.size})",
-                ModelFilter.VISIBLE to "可见 ($visibleCount)",
-                ModelFilter.HIDDEN to "隐藏 ($hiddenCount)",
+                ModelFilter.ALL to "All (${ui.models.size})",
+                ModelFilter.VISIBLE to "Visible ($visibleCount)",
+                ModelFilter.HIDDEN to "Hidden ($hiddenCount)",
             ),
             selected = filter,
             onSelect = { filter = it },
@@ -119,10 +119,10 @@ fun ModelsScreen(
         Spacer(Modifier.height(14.dp))
 
         if (!ui.isRunningLike) {
-            EngravedBanner(text = "请先在「01 枢纽」启动服务，待活动账户验证完成后自动拉取真实模型列表。", tone = StatusTone.IDLE)
+            EngravedBanner(text = "Start the service in “01 Hub” first; the real model list is fetched automatically after the active account verifies.", tone = StatusTone.IDLE)
         } else if (filtered.isEmpty()) {
             EngravedBanner(
-                text = if (ui.models.isEmpty()) "当前尚无在线模型记录。若仅离线自检，酒馆可直接使用 ais-offline。" else "没有匹配筛选条件的模型。",
+                text = if (ui.models.isEmpty()) "No online model records yet. For offline self-check only, SillyTavern can use ais-offline directly." else "No models match the filter.",
                 tone = StatusTone.IDLE,
             )
         } else {
@@ -137,12 +137,12 @@ fun ModelsScreen(
                     if (idx > 0) HorizontalDivider(thickness = 1.dp, color = MineralColors.Groove)
                     val cooldownSec = if (m.cooldownUntilMs > nowMs) ((m.cooldownUntilMs - nowMs + 999) / 1000).toInt() else 0
                     val (stLabel, stTone) = when {
-                        m.hidden || m.status == "hidden" -> "已隐藏" to StatusTone.IDLE
-                        m.status == "available" -> "可用" to StatusTone.OK
-                        m.status == "unverified" -> "待验证" to StatusTone.BRAND
-                        m.status == "rate_limited" -> (if (cooldownSec > 0) "限流 ${cooldownSec}s" else "限流") to StatusTone.WARN
-                        m.status == "temporarily_unavailable" -> "暂不可用" to StatusTone.WARN
-                        m.status == "permission_denied" -> "无权限" to StatusTone.ERROR
+                        m.hidden || m.status == "hidden" -> "Hidden" to StatusTone.IDLE
+                        m.status == "available" -> "Available" to StatusTone.OK
+                        m.status == "unverified" -> "Unverified" to StatusTone.BRAND
+                        m.status == "rate_limited" -> (if (cooldownSec > 0) "Rate limited ${cooldownSec}s" else "Rate limited") to StatusTone.WARN
+                        m.status == "temporarily_unavailable" -> "Temporarily unavailable" to StatusTone.WARN
+                        m.status == "permission_denied" -> "No access" to StatusTone.ERROR
                         else -> m.status to StatusTone.IDLE
                     }
 

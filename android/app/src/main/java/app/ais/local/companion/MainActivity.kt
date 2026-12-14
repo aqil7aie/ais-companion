@@ -147,7 +147,7 @@ class MainActivity : ComponentActivity() {
         }
         controller = CompanionController(this)
         val ver = installedVersion()
-        val rt = if (BuildConfig.HAS_MAG_RUNTIME) "Mag Client + SpiderMonkey" else "Mag 接收侧夹具"
+        val rt = if (BuildConfig.HAS_MAG_RUNTIME) "Mag Client + SpiderMonkey" else "Mag receiver fixture"
         uiState.value = uiState.value.copy(
             versionName = ver,
             runtimeLabel = rt,
@@ -188,23 +188,23 @@ class MainActivity : ComponentActivity() {
                         onRecoverService = {
                             controller.recoverService("manual_recover", false) {
                                 bumpGleam()
-                                toast("已触发连接恢复")
+                                toast("Connection recovery triggered")
                                 refreshAll()
                             }
                         },
                         onCopyEndpoint = {
-                            copyToClipboard("AIS 本地端点", controller.baseUrl, false)
+                            copyToClipboard("AIS local endpoint", controller.baseUrl, false)
                             bumpGleam()
-                            toast("已复制 API 地址")
+                            toast("API address copied")
                         },
                         onCopyPairingKey = {
                             controller.getPairingKey { key ->
                                 if (key.isNullOrBlank()) {
-                                    toast("无法读取密钥，请先重置配对密钥。")
+                                    toast("Could not read the key. Reset the pairing key first.")
                                 } else {
-                                    copyToClipboard("AIS 配对密钥", key, true)
+                                    copyToClipboard("AIS pairing key", key, true)
                                     bumpGleam()
-                                    toast("已复制配对密钥（60 秒后自动清空）")
+                                    toast("Pairing key copied (auto-clears in 60 seconds)")
                                 }
                             }
                         },
@@ -213,21 +213,21 @@ class MainActivity : ComponentActivity() {
                             clearPairingClipboard()
                             controller.forgetPairing {
                                 bumpGleam()
-                                toast("已撤销配对密钥并停止服务")
+                                toast("Pairing key revoked and service stopped")
                                 refreshAll()
                             }
                         },
                         onCancelActive = {
                             controller.cancelActiveRequest {
-                                toast("已请求中止当前在途生成")
+                                toast("Abort of the in-flight generation requested")
                                 refreshAll()
                             }
                         },
                         onSignInOffline = {
-                            controller.signInOfflineTestSession { refreshOfflineSession(); toast("已启用 24 小时离线测试会话") }
+                            controller.signInOfflineTestSession { refreshOfflineSession(); toast("24-hour offline test session enabled") }
                         },
                         onClearOffline = {
-                            controller.clearOfflineTestSession { refreshOfflineSession(); toast("已清除测试账户数据") }
+                            controller.clearOfflineTestSession { refreshOfflineSession(); toast("Test account data cleared") }
                         },
                         onNavigate = { selectedTab = it },
                     )
@@ -244,17 +244,17 @@ class MainActivity : ComponentActivity() {
                         onSwitchAccount = ::switchManagedAccount,
                         onVerifyAccount = { id, isActive ->
                             if (!ui.isRunningLike) {
-                                toast("请先启动本机服务。")
+                                toast("Start the on-device service first.")
                             } else if (isActive) {
                                 controller.refreshActiveAccount {
                                     bumpGleam()
-                                    toast("已触发在线验证与模型刷新")
+                                    toast("Online verification and model refresh triggered")
                                     refreshAll()
                                 }
                             } else {
                                 controller.verifyAccount(id) {
                                     bumpGleam()
-                                    toast("账户验证完成")
+                                    toast("Account verification complete")
                                     refreshAll()
                                 }
                             }
@@ -262,28 +262,28 @@ class MainActivity : ComponentActivity() {
                         onRenameAccount = { id, name ->
                             controller.renameAccountAsync(id, name) { reply ->
                                 if (reply.optBoolean("ok")) {
-                                    toast("已重命名账户")
+                                    toast("Account renamed")
                                     refreshAccountsList()
                                 } else {
-                                    toast("重命名失败")
+                                    toast("Rename failed")
                                 }
                             }
                         },
                         onClearCache = { id ->
                             controller.clearAccountCache(id) {
                                 bumpGleam()
-                                toast("已清除当前账户会话缓存")
+                                toast("Current account session cache cleared")
                             }
                         },
                         onDeleteAccount = { id ->
                             controller.deleteAccount(id, true) { ok ->
-                                toast(if (ok) "已删除账户" else "删除账户失败")
+                                toast(if (ok) "Account deleted" else "Failed to delete account")
                                 refreshAll()
                             }
                         },
                         onClearAllAccounts = {
                             controller.clearAccounts {
-                                toast("已清除全部本机账户")
+                                toast("All on-device accounts cleared")
                                 refreshAll()
                             }
                         },
@@ -294,7 +294,7 @@ class MainActivity : ComponentActivity() {
                         onRefreshCatalog = {
                             controller.refreshActiveAccount {
                                 bumpGleam()
-                                toast("已刷新模型目录")
+                                toast("Model catalog refreshed")
                                 loadModels()
                             }
                         },
@@ -306,7 +306,7 @@ class MainActivity : ComponentActivity() {
                                     else loadModels()
                                     bumpGleam()
                                 } else {
-                                    toast("更新模型显示状态失败")
+                                    toast("Failed to update model visibility")
                                 }
                             }
                         },
@@ -314,7 +314,7 @@ class MainActivity : ComponentActivity() {
                             val activeId = ui.accounts.firstOrNull { it.active }?.id ?: ""
                             controller.resetModelStates(activeId, includeHidden) {
                                 bumpGleam()
-                                toast(if (includeHidden) "已恢复全部模型显示" else "已重置模型冷却状态")
+                                toast(if (includeHidden) "All models shown again" else "Model cooldown state reset")
                                 loadModels()
                             }
                         },
@@ -324,27 +324,27 @@ class MainActivity : ComponentActivity() {
                         ui = ui,
                         onSavePortAndQueue = { port, qMax, qTimeout ->
                             if (port !in 1024..65535) {
-                                toast("监听端口必须在 1024–65535 之间")
+                                toast("Listen port must be between 1024–65535")
                                 return@NetworkScreen
                             }
                             if (qMax !in 0..32 || qTimeout !in 1..300) {
-                                toast("队列容量须为 0–32，超时须为 1–300 秒")
+                                toast("Queue capacity must be 0–32, timeout must be 1–300 seconds")
                                 return@NetworkScreen
                             }
                             if (port != ui.listenPort) {
                                 controller.updateListenPort(port) { reply ->
                                     if (reply.optBoolean("ok")) {
                                         bumpGleam()
-                                        toast("端口已更新为 $port，请在酒馆同步更新 API 地址。")
+                                        toast("Port updated to $port. Update the API address in SillyTavern too.")
                                     } else {
-                                        toast("端口更新失败（可能被占用），已保留原端口。")
+                                        toast("Port update failed (may be in use); the original port was kept.")
                                     }
                                     refreshAll()
                                 }
                             }
                             controller.updateSchedulerConfig(qMax, qTimeout) {
                                 bumpGleam()
-                                toast("调度队列配置已保存")
+                                toast("Scheduling queue settings saved")
                                 refreshAll()
                             }
                         },
@@ -352,9 +352,9 @@ class MainActivity : ComponentActivity() {
                             controller.testProxyConfig(proxy) { reply ->
                                 if (reply.optBoolean("ok")) {
                                     val res = reply.optJSONObject("result")
-                                    cb(res?.optBoolean("ok", true) ?: true, res?.optString("message", "代理连通性正常") ?: "代理连通性正常")
+                                    cb(res?.optBoolean("ok", true) ?: true, res?.optString("message", "Proxy connectivity OK") ?: "Proxy connectivity OK")
                                 } else {
-                                    cb(false, reply.optString("error", "代理测试失败，请确认服务已启动。"))
+                                    cb(false, reply.optString("error", "Proxy test failed. Make sure the service is started."))
                                 }
                             }
                         },
@@ -362,17 +362,17 @@ class MainActivity : ComponentActivity() {
                             controller.updateProxyConfig(proxy, false, preserveAuth) { reply ->
                                 if (reply.optBoolean("ok")) {
                                     bumpGleam()
-                                    toast("上游代理已加密保存并应用")
+                                    toast("Upstream proxy encrypted, saved and applied")
                                     refreshAll()
                                 } else {
-                                    toast("代理配置无效，未应用。")
+                                    toast("Invalid proxy settings; not applied.")
                                 }
                             }
                         },
                         onResetProxy = {
                             controller.resetProxyConfig {
                                 bumpGleam()
-                                toast("已恢复为默认跟随系统代理")
+                                toast("Restored to default: follow system proxy")
                                 refreshAll()
                             }
                         },
@@ -383,13 +383,13 @@ class MainActivity : ComponentActivity() {
                         onRefreshDiagnostics = { probe ->
                             refreshDiagnostics(probe)
                             bumpGleam()
-                            toast("诊断快照已刷新")
+                            toast("Diagnostics snapshot refreshed")
                         },
                         onExportDiagnostics = ::startExportDiagnostics,
                         onClearHistory = {
                             controller.clearRequestHistory {
                                 uiState.value = uiState.value.copy(history = emptyList())
-                                toast("已清空请求历史")
+                                toast("Request history cleared")
                             }
                         },
                         onExplainError = { code, cb ->
@@ -404,9 +404,9 @@ class MainActivity : ComponentActivity() {
                                     uiState.value = uiState.value.copy(updateStatus = res)
                                     bumpGleam()
                                     val avail = res?.optJSONObject("info")?.optBoolean("update_available") == true
-                                    toast(if (avail) "发现新版本" else "当前已是最新版本")
+                                    toast(if (avail) "New version found" else "Already on the latest version")
                                 } else {
-                                    toast(reply.optString("error", "检查更新失败"))
+                                    toast(reply.optString("error", "Update check failed"))
                                 }
                             }
                         },
@@ -414,22 +414,22 @@ class MainActivity : ComponentActivity() {
                             controller.downloadUpdate(url, name, sha) { reply ->
                                 if (reply.optBoolean("ok")) {
                                     uiState.value = uiState.value.copy(updateStatus = reply.optJSONObject("result"))
-                                    toast("已启动后台下载与 SHA-256 校验")
+                                    toast("Background download and SHA-256 verification started")
                                 } else {
-                                    toast(reply.optString("error", "下载启动失败"))
+                                    toast(reply.optString("error", "Download failed to start"))
                                 }
                             }
                         },
                         onCancelUpdate = {
                             controller.cancelUpdateDownload { reply ->
                                 uiState.value = uiState.value.copy(updateStatus = reply.optJSONObject("result"))
-                                toast("已取消下载")
+                                toast("Download cancelled")
                             }
                         },
                         onInstallDownloadedApk = { path, sha ->
                             controller.installDownloadedApk(this@MainActivity, path, sha) { reply ->
                                 if (!reply.optBoolean("ok")) {
-                                    toast(reply.optString("error", "APK 校验失败或无法唤起系统安装器"))
+                                    toast(reply.optString("error", "APK verification failed or the system installer could not be opened"))
                                 }
                             }
                         },
@@ -536,7 +536,7 @@ class MainActivity : ComponentActivity() {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         BionicSymbolGlyph(symbol = BionicSymbolId.BrandMark, size = 24.dp, gleamKey = ui.gleamKey)
                         Text(
-                            text = "AIS 本地伴侣",
+                            text = "AIS Companion",
                             fontSize = 14.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MineralColors.Bone100,
@@ -646,7 +646,7 @@ class MainActivity : ComponentActivity() {
     private fun refreshCoreSnapshot() {
         val st = CompanionService.state
         val msg = if ("stopped" == st && CompanionService.wasRunning(this)) {
-            "上次服务已结束。点击启动可恢复连接。"
+            "The previous service ended. Tap Start to reconnect."
         } else {
             CompanionService.status
         }
@@ -763,7 +763,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (!controller.startService()) {
-            toast("Android 拒绝了前台服务操作，请在应用前台重试。")
+            toast("Android refused the foreground service operation. Retry with the app in the foreground.")
         } else {
             bumpGleam()
         }
@@ -784,7 +784,7 @@ class MainActivity : ComponentActivity() {
         try {
             startActivity(browser)
         } catch (_: Exception) {
-            toast("无法打开浏览器。请在浏览器中访问 aistudio.google.com。")
+            toast("Could not open the browser. Visit aistudio.google.com in your browser.")
         }
     }
 
@@ -795,7 +795,7 @@ class MainActivity : ComponentActivity() {
         try {
             startActivityForResult(picker, IMPORT_ACCOUNT)
         } catch (_: Exception) {
-            toast("无法打开本机文件选择器。")
+            toast("Could not open the on-device file picker.")
         }
     }
 
@@ -807,8 +807,8 @@ class MainActivity : ComponentActivity() {
             setPadding(pad, pad / 2, pad, pad / 2)
         }
 
-        val addNewRadio = RadioButton(this).apply { text = "作为新账户添加并启用"; isChecked = true }
-        val updateRadio = RadioButton(this).apply { text = "更新当前活动账户凭据" }
+        val addNewRadio = RadioButton(this).apply { text = "Add as new account and enable"; isChecked = true }
+        val updateRadio = RadioButton(this).apply { text = "Update current active account credentials" }
         if (hasExisting) {
             val rg = RadioGroup(this).apply {
                 orientation = RadioGroup.VERTICAL
@@ -819,14 +819,14 @@ class MainActivity : ComponentActivity() {
         }
 
         val nameInput = EditText(this).apply {
-            hint = "账户名称（可选，留空自动编号）"
+            hint = "Account name (optional, blank = auto-number)"
             isSingleLine = true
             filters = arrayOf(InputFilter.LengthFilter(64))
         }
         container.addView(nameInput)
 
         val cookieInput = EditText(this).apply {
-            hint = "粘贴 Cookie / JSON（默认掩码，防截屏）"
+            hint = "Paste Cookie / JSON (masked by default, screenshot-safe)"
             isSingleLine = true
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING or EditorInfo.IME_FLAG_NO_EXTRACT_UI
@@ -837,11 +837,11 @@ class MainActivity : ComponentActivity() {
         container.addView(cookieInput)
 
         val dialog = AlertDialog.Builder(this)
-            .setTitle("输入自己的 Cookie")
-            .setMessage("凭据仅保存在本机 Keystore 加密存储，启动服务后直连 Google AI Studio 验证。")
+            .setTitle("Enter your Cookie")
+            .setMessage("Credentials are stored only on this device, Keystore-encrypted, and verified directly with Google AI Studio after the service starts.")
             .setView(container)
-            .setNegativeButton("取消", null)
-            .setPositiveButton("加密导入") { _, _ ->
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Import encrypted") { _, _ ->
                 val bytes = cookieInput.text.toString().toByteArray(StandardCharsets.UTF_8)
                 val addNew = !hasExisting || addNewRadio.isChecked
                 val displayName = nameInput.text.toString().trim()
@@ -866,20 +866,20 @@ class MainActivity : ComponentActivity() {
         val deviceBoundNotice = result != null && result.endsWith(":bound")
         val state = if (deviceBoundNotice) result!!.removeSuffix(":bound") else result ?: "unavailable"
         when (state) {
-            "invalid" -> toast("无法识别会话格式、缺少所需 Google Cookie，或文件超过 256 KiB。")
-            "unsupported" -> toast("当前构建不支持此会话类型（如外部浏览器自动续签扩展）。")
-            "expired" -> toast("此虚拟会话已失效。")
-            "unavailable" -> toast("无法读取、保存或恢复本机账户。")
+            "invalid" -> toast("Unrecognized session format, missing required Google Cookie, or file over 256 KiB.")
+            "unsupported" -> toast("This build does not support this session type (e.g. external browser auto-renew extension).")
+            "expired" -> toast("This virtual session has expired.")
+            "unavailable" -> toast("Could not read, save or restore the on-device account.")
             else -> {
                 bumpGleam()
-                toast("账户已加密导入")
+                toast("Account imported encrypted")
             }
         }
         if (deviceBoundNotice && !isFinishing && !isDestroyed) {
             AlertDialog.Builder(this)
-                .setTitle("已导入设备绑定会话")
-                .setMessage("检测到此 Cookie 含设备绑定字段（__Secure-1PSIDRTS），已放行并继续验证。\n\n该会话绑定原浏览器设备，通常约 2 小时后可能失效，失效后重新导出导入即可；如需更长有效期，建议改用 Firefox 或无痕窗口重新登录 Google AI Studio 后导出。")
-                .setPositiveButton("知道了", null)
+                .setTitle("Device-bound session imported")
+                .setMessage("This Cookie contains a device-bound field (__Secure-1PSIDRTS); it was allowed and verification continues.\n\nThis session is bound to the original browser device and may expire in about 2 hours; re-export and import after expiry. For a longer lifetime, sign in to Google AI Studio again in Firefox or a private window and export from there.")
+                .setPositiveButton("Got it", null)
                 .show()
         }
         refreshAll()
@@ -890,10 +890,10 @@ class MainActivity : ComponentActivity() {
             if (isFinishing || isDestroyed) return@switchActiveAccount
             if (!reply.optBoolean("ok") && "busy" == reply.optString("error_code")) {
                 AlertDialog.Builder(this)
-                    .setTitle("账户忙碌")
-                    .setMessage("当前账户仍有进行中或排队中的请求，是否取消并切换？")
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("取消并切换") { _, _ -> switchManagedAccount(accountId, true) }
+                    .setTitle("Account busy")
+                    .setMessage("The current account still has running or queued requests. Cancel them and switch?")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Cancel and switch") { _, _ -> switchManagedAccount(accountId, true) }
                     .show()
             } else {
                 bumpGleam()
@@ -907,7 +907,7 @@ class MainActivity : ComponentActivity() {
         controller.getDiagnostics { report ->
             if (!resumed || isFinishing) return@getDiagnostics
             if (report == null) {
-                toast("无法读取诊断，请重试。")
+                toast("Could not read diagnostics. Please retry.")
                 return@getDiagnostics
             }
             try {
@@ -919,7 +919,7 @@ class MainActivity : ComponentActivity() {
                 startActivityForResult(picker, EXPORT)
             } catch (_: Exception) {
                 pendingReport = null
-                toast("无法打开文件保存界面。")
+                toast("Could not open the file save screen.")
             }
         }
     }
@@ -945,7 +945,7 @@ class MainActivity : ComponentActivity() {
         pendingReport = null
         if (resultCode != RESULT_OK || data?.data == null || report == null) return
         controller.saveDiagnostics(data.data, report) { saved ->
-            toast(if (saved) "已导出脱敏诊断报告" else "文件保存失败，请重试。")
+            toast(if (saved) "Redacted diagnostic report exported" else "Failed to save the file. Please retry.")
         }
     }
 
@@ -986,7 +986,7 @@ class MainActivity : ComponentActivity() {
         pendingClipboardClear = false
         val clipboard = getSystemService(ClipboardManager::class.java) ?: return
         val description = clipboard.primaryClipDescription ?: return
-        if ("AIS 配对密钥" != description.label?.toString()) return
+        if ("AIS pairing key" != description.label?.toString()) return
         if (version != 0 && (description.extras == null || description.extras.getInt("aisCopyVersion") != version)) return
         if (Build.VERSION.SDK_INT >= 28) clipboard.clearPrimaryClip()
         else clipboard.setPrimaryClip(ClipData.newPlainText("", ""))

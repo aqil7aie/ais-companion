@@ -872,24 +872,24 @@ func (s *Service) chat(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, ErrQueueFull):
 			code = "queue_full"
 			statusLabel = "queue_full"
-			writeError(w, http.StatusTooManyRequests, code, "本地请求队列已满，请等待当前请求完成或稍后重试。")
+			writeError(w, http.StatusTooManyRequests, code, "Local request queue is full. Wait for the current request or retry later.")
 		case errors.Is(err, ErrQueueTimeout):
 			code = "queue_timeout"
 			statusLabel = "queue_timeout"
-			writeError(w, http.StatusGatewayTimeout, code, "请求在本地队列中等待超时，请稍后重试。")
+			writeError(w, http.StatusGatewayTimeout, code, "The request timed out waiting in the local queue. Try again later.")
 		case errors.Is(err, ErrQueueCancelled):
 			code, statusLabel = "cancelled", "cancelled"
 			if r.Context().Err() == nil {
-				writeError(w, 499, code, "排队中的请求已被伴侣取消。")
+				writeError(w, 499, code, "Queued requests were cancelled by the companion.")
 			}
 		case errors.Is(err, ErrAccountSwitched):
 			code = "account_session_ended"
 			statusLabel = "cancelled"
-			writeError(w, http.StatusForbidden, code, "伴侣活动账户已切换或退出，排队中的请求已取消。")
+			writeError(w, http.StatusForbidden, code, "The companion active account switched or signed out; queued requests were cancelled.")
 		case errors.Is(err, ErrServiceStopping):
 			code = "service_not_running"
 			statusLabel = "cancelled"
-			writeError(w, http.StatusServiceUnavailable, code, "本地伴侣服务正在停止。")
+			writeError(w, http.StatusServiceUnavailable, code, "The local companion service is stopping.")
 		default:
 			code = "cancelled"
 			statusLabel = "cancelled"
@@ -922,7 +922,7 @@ func (s *Service) chat(w http.ResponseWriter, r *http.Request) {
 		if !s.bindAccountForExecution(expectedBound, accountID) {
 			code = "account_session_ended"
 			statusLabel = "cancelled"
-			writeError(w, http.StatusForbidden, code, "伴侣活动账户在排队期间已切换或失效，本次请求未执行。")
+			writeError(w, http.StatusForbidden, code, "The companion active account switched or expired while queued; this request was not run.")
 			return
 		}
 		bound = expectedBound
@@ -1033,24 +1033,24 @@ func (s *Service) chat(w http.ResponseWriter, r *http.Request) {
 		statusLabel = "failed"
 		if isOnline {
 			endedStatus = http.StatusUnauthorized
-			endedMessage = "Google 账户登录状态已失效。请在伴侣中重新导入 Cookie 或会话文件。"
+			endedMessage = "Google account sign-in has expired. Re-import the Cookie or session file in the companion."
 		} else {
 			endedStatus = http.StatusForbidden
-			endedMessage = "模拟认证已失效。请在伴侣中重新导入验证材料。"
+			endedMessage = "Mock authentication expired. Re-import the verification material in the companion."
 		}
 	} else if bound != nil && errors.Is(err, core.ErrAccountRestricted) {
 		s.restrictAccount(bound)
 		code = "account_restricted"
 		statusLabel = "failed"
 		endedStatus = http.StatusForbidden
-		endedMessage = "当前 Google 账户被 AI Studio 限制访问，请检查账户状态或更换账户。"
+		endedMessage = "The current Google account is restricted by AI Studio. Check the account status or switch accounts."
 	} else if s.lifetime.Err() != nil || r.Context().Err() != nil {
 		code = "cancelled"
 		statusLabel = "cancelled"
 	} else if bound != nil && session.Err() != nil {
 		code = "account_session_ended"
 		statusLabel = "cancelled"
-		endedMessage = "伴侣账户已退出或更换。本次生成已停止。"
+		endedMessage = "The companion account signed out or changed. This generation has stopped."
 	} else if session != nil && session.Err() != nil {
 		code = "fixture_session_ended"
 		statusLabel = "cancelled"
@@ -1082,7 +1082,7 @@ func (s *Service) chat(w http.ResponseWriter, r *http.Request) {
 	}
 	if ctx.Err() != nil {
 		code, statusLabel = "cancelled", "cancelled"
-		const message = "请求已被伴侣取消。"
+		const message = "The request was cancelled by the companion."
 		if sw.started {
 			_ = sendEvent(w, errorBody(code, message))
 		} else {
@@ -1125,7 +1125,7 @@ func (s *Service) chat(w http.ResponseWriter, r *http.Request) {
 			if custom := core.ProtocolErrorMessage(err); custom != "" {
 				msg = custom
 			} else {
-				msg = "当前账户无权访问所选模型（PERMISSION_DENIED），不影响其他可用模型。"
+				msg = "The current account has no access to the selected model (PERMISSION_DENIED); other available models are unaffected."
 			}
 		case errors.Is(err, core.ErrProxyConnect):
 			clientCode = "proxy_connect_error"
@@ -1135,7 +1135,7 @@ func (s *Service) chat(w http.ResponseWriter, r *http.Request) {
 			if custom := core.ProtocolErrorMessage(err); custom != "" {
 				msg = custom
 			} else {
-				msg = "无法通过当前代理连接 Google AI Studio，请检查代理配置。"
+				msg = "Could not connect to Google AI Studio through the current proxy. Check the proxy settings."
 			}
 		case errors.Is(err, core.ErrQuota):
 			clientCode = "quota"
@@ -1143,7 +1143,7 @@ func (s *Service) chat(w http.ResponseWriter, r *http.Request) {
 			status = http.StatusTooManyRequests
 			modelFailStatus = ModelStatusRateLimited
 			if isOnline {
-				msg = "上游配额已达上限或触发限流（429），请稍后重试。"
+				msg = "Upstream quota reached or rate limited (429). Try again later."
 			} else {
 				msg = "The configured fixture returned a quota error."
 			}
@@ -1151,13 +1151,13 @@ func (s *Service) chat(w http.ResponseWriter, r *http.Request) {
 			clientCode = "context_length_exceeded"
 			code = "context_length_exceeded"
 			status = http.StatusBadRequest
-			msg = "输入上下文超过所选模型的长度限制，请缩短历史记录后重试。"
+			msg = "Input context exceeds the selected model length limit. Shorten the history and retry."
 		case errors.Is(err, core.ErrModelNotFound):
 			clientCode = "model_not_found"
 			code = "model_not_found"
 			status = http.StatusNotFound
 			modelFailStatus = ModelStatusRetired
-			msg = "当前账户目录中不存在所选模型，请在酒馆刷新模型列表。"
+			msg = "The selected model is not in the current account catalog. Refresh the model list in SillyTavern."
 		case errors.Is(err, core.ErrStructuredOutputUnsupported):
 			clientCode = "structured_output_unsupported"
 			code = "structured_output_unsupported"
@@ -1165,7 +1165,7 @@ func (s *Service) chat(w http.ResponseWriter, r *http.Request) {
 			if custom := core.ProtocolErrorMessage(err); custom != "" {
 				msg = custom
 			} else {
-				msg = "所选模型不支持结构化输出（response_format）。"
+				msg = "The selected model does not support structured output (response_format)."
 			}
 		case errors.Is(err, core.ErrInvalidInput):
 			clientCode = "invalid_input"
@@ -1177,7 +1177,7 @@ func (s *Service) chat(w http.ResponseWriter, r *http.Request) {
 			if custom := core.ProtocolErrorMessage(err); custom != "" {
 				msg = custom
 			} else {
-				msg = "请求参数、工具定义或结构化输出 Schema 无效。"
+				msg = "Request parameters, tool definitions or structured output Schema are invalid."
 			}
 		case errors.Is(err, core.ErrUnsupportedFeature):
 			clientCode = "unsupported_feature"
@@ -1189,7 +1189,7 @@ func (s *Service) chat(w http.ResponseWriter, r *http.Request) {
 			if custom := core.ProtocolErrorMessage(err); custom != "" {
 				msg = custom
 			} else {
-				msg = "所选模型或当前版本不支持请求中的扩展功能。"
+				msg = "The selected model or current version does not support an extended feature in the request."
 			}
 		case errors.Is(err, core.ErrContentBlocked):
 			clientCode = "content_filter"
@@ -1198,13 +1198,13 @@ func (s *Service) chat(w http.ResponseWriter, r *http.Request) {
 				code = "content_filter:" + detail
 			}
 			status = http.StatusBadRequest
-			msg = "上游内容安全策略拦截了本次请求或生成结果。"
+			msg = "The upstream content safety policy blocked this request or its output."
 		case errors.Is(err, core.ErrStreamInterrupted):
 			clientCode = "upstream_stream_interrupted"
 			code = "generation_failed:upstream_stream_interrupted"
 			status = http.StatusBadGateway
 			modelFailStatus = ModelStatusTemporarilyUnavailable
-			msg = "上游响应流在完成前异常中断，请重试。"
+			msg = "The upstream response stream broke before completion. Please retry."
 		case errors.Is(err, core.ErrAbnormalFinish):
 			clientCode = "generation_failed"
 			code = "generation_failed"
@@ -1214,7 +1214,7 @@ func (s *Service) chat(w http.ResponseWriter, r *http.Request) {
 			}
 			status = http.StatusBadGateway
 			modelFailStatus = ModelStatusTemporarilyUnavailable
-			msg = "上游模型异常结束（例如工具调用或响应格式异常），请重试。"
+			msg = "The upstream model ended abnormally (e.g. tool call or response format error). Please retry."
 		case errors.Is(err, core.ErrUpstreamRuntime):
 			clientCode = "core_initialization_failed"
 			code = "core_initialization_failed"
@@ -1223,7 +1223,7 @@ func (s *Service) chat(w http.ResponseWriter, r *http.Request) {
 			}
 			status = http.StatusBadGateway
 			modelFailStatus = ModelStatusTemporarilyUnavailable
-			msg = "上游运行时会话状态异常，伴侣将自动尝试恢复，请稍后重试。"
+			msg = "Upstream runtime session state error. The companion will try to recover automatically; retry shortly."
 		case errors.Is(err, core.ErrTransientServer):
 			clientCode = "network_error"
 			code = "network_error"
@@ -1232,13 +1232,13 @@ func (s *Service) chat(w http.ResponseWriter, r *http.Request) {
 			}
 			status = http.StatusBadGateway
 			modelFailStatus = ModelStatusTemporarilyUnavailable
-			msg = "Google AI Studio 上游服务暂时异常（5xx），请稍后重试。"
+			msg = "Google AI Studio upstream is temporarily unavailable (5xx). Try again later."
 		case errors.Is(err, core.ErrNetwork):
 			clientCode = "network_error"
 			code = "network_error"
 			status = http.StatusBadGateway
 			modelFailStatus = ModelStatusTemporarilyUnavailable
-			msg = "连接 Google AI Studio 网络异常，请检查网络或代理设置后重试。"
+			msg = "Network error connecting to Google AI Studio. Check network or proxy settings and retry."
 		default:
 			if detail := core.UpstreamDiagnosticCode(err); detail != "" {
 				code = "generation_failed:" + detail
@@ -1312,31 +1312,31 @@ func (s *Service) writeAccountUnavailableError(w http.ResponseWriter, model stri
 		strings.HasPrefix(model, "models/")
 	switch {
 	case state == core.AccountVerifying:
-		writeError(w, http.StatusServiceUnavailable, "account_verifying", "正在在线验证本机账户并获取模型列表，请稍候片刻再重试。")
+		writeError(w, http.StatusServiceUnavailable, "account_verifying", "Verifying the on-device account online and fetching the model list. Try again in a moment.")
 		return "account_verifying"
 	case state == core.AccountExpired && (known || !isFixtureModel):
 		status := http.StatusUnauthorized
-		msg := "Google 账户登录状态已失效。请在伴侣中重新导入 Cookie 或会话文件。"
+		msg := "Google account sign-in has expired. Re-import the Cookie or session file in the companion."
 		if model == core.AccountModel {
 			status = http.StatusForbidden
-			msg = "模拟认证已失效。请在伴侣中重新导入验证材料。"
+			msg = "Mock authentication expired. Re-import the verification material in the companion."
 		}
 		writeError(w, status, "account_auth_expired", msg)
 		return "account_auth_expired"
 	case state == core.AccountRestricted && (known || !isFixtureModel):
-		writeError(w, http.StatusForbidden, "account_restricted", "当前 Google 账户被 AI Studio 限制访问，请检查账户状态或更换账户。")
+		writeError(w, http.StatusForbidden, "account_restricted", "The current Google account is restricted by AI Studio. Check the account status or switch accounts.")
 		return "account_restricted"
 	case state == core.AccountNetworkError && (known || !isFixtureModel):
-		writeError(w, http.StatusBadGateway, "network_error", "本机账户尚未完成在线连接。请检查网络或代理后在伴侣点击重新验证。")
+		writeError(w, http.StatusBadGateway, "network_error", "The on-device account has not finished connecting online. Check network or proxy, then tap re-verify in the companion.")
 		return "network_error"
 	case state == core.AccountRateLimited && (known || !isFixtureModel):
-		writeError(w, http.StatusTooManyRequests, "quota", "当前 Google 账户触发上游限流（429），请稍后重试。")
+		writeError(w, http.StatusTooManyRequests, "quota", "The current Google account hit the upstream rate limit (429). Try again later.")
 		return "quota"
 	case state == core.AccountRuntimeError && (known || !isFixtureModel):
-		writeError(w, http.StatusBadGateway, "core_initialization_failed", "伴侣核心运行时异常，请检查诊断信息或重启服务。")
+		writeError(w, http.StatusBadGateway, "core_initialization_failed", "Companion core runtime error. Check diagnostics or restart the service.")
 		return "core_initialization_failed"
 	case state == core.AccountEmpty && isGoogleModel:
-		writeError(w, http.StatusForbidden, "account_not_configured", "尚未配置活动 Google 账户，请先在伴侣中导入并启用账户。")
+		writeError(w, http.StatusForbidden, "account_not_configured", "No active Google account configured. Import and enable an account in the companion first.")
 		return "account_not_configured"
 	case !known && (state == core.AccountOnlineReady || state == core.AccountMockReady):
 		writeError(w, http.StatusNotFound, "model_not_found", "Requested model was not found in the active account catalog.")
@@ -1345,7 +1345,7 @@ func (s *Service) writeAccountUnavailableError(w http.ResponseWriter, model stri
 		writeError(w, http.StatusBadRequest, "invalid_input", "Choose an available companion model.")
 		return "invalid_input"
 	default:
-		writeError(w, http.StatusForbidden, "account_unavailable", "该模型需要伴侣中有效的已验证账户会话。")
+		writeError(w, http.StatusForbidden, "account_unavailable", "This model needs a valid verified account session in the companion.")
 		return "account_unavailable"
 	}
 }

@@ -55,10 +55,10 @@ fun AccountsScreen(
     ) {
         MonolithEditorialHeader(
             index = "02",
-            sectionName = "晶簇分枝",
+            sectionName = "Account branches",
             subTag = "KEYSTORE AES-GCM",
-            title = "本机凭据管理",
-            subtitle = "支持导入 Google AI Studio 会话 JSON、cookies.txt 或单行 Cookie 请求头（上限 256 KiB）。",
+            title = "On-device credential management",
+            subtitle = "Supports importing a Google AI Studio session JSON, cookies.txt, or a single-line Cookie header (up to 256 KiB).",
             symbol = BionicSymbolId.Accounts,
             gleamKey = ui.gleamKey,
         )
@@ -67,7 +67,7 @@ fun AccountsScreen(
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CeramicButton(
-                text = "导入会话文件",
+                text = "Import session file",
                 onClick = {
                     if (ui.accounts.isEmpty()) {
                         onPickSessionFile(true, "")
@@ -81,7 +81,7 @@ fun AccountsScreen(
                 modifier = Modifier.weight(1f),
             )
             CeramicButton(
-                text = "输入 Cookie",
+                text = "Enter Cookie",
                 onClick = { onOpenSecurePasteDialog(ui.accounts.isNotEmpty()) },
                 style = CeramicButtonStyle.SECONDARY,
                 modifier = Modifier.weight(1f),
@@ -91,7 +91,7 @@ fun AccountsScreen(
         Spacer(Modifier.height(10.dp))
 
         CeramicButton(
-            text = "在浏览器打开 Google AI Studio",
+            text = "Open Google AI Studio in browser",
             onClick = onOpenAiStudio,
             style = CeramicButtonStyle.GHOST,
             modifier = Modifier.fillMaxWidth(),
@@ -100,12 +100,12 @@ fun AccountsScreen(
         if (ui.indexUnreadable) {
             Spacer(Modifier.height(12.dp))
             EngravedBanner(
-                text = "本机账户索引异常，加密凭据已保留。可使用下方「清除全部本机账户」重置后重新导入。",
+                text = "On-device account index error; encrypted credentials were kept. Use “Clear all on-device accounts” below to reset, then import again.",
                 tone = StatusTone.ERROR,
             )
         }
 
-        MonolithSectionHeader(code = "02.A", title = "已保存账户（${ui.accounts.size}）")
+        MonolithSectionHeader(code = "02.A", title = "Saved accounts (${ui.accounts.size})")
 
         if (ui.accounts.isEmpty()) {
             Box(
@@ -118,9 +118,9 @@ fun AccountsScreen(
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("尚未导入任何账户", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = MineralColors.Bone100)
+                    Text("No account imported yet", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = MineralColors.Bone100)
                     Text(
-                        "凭据仅在本机加密保存，绝不上传第三方或写入诊断报告。",
+                        "Credentials are encrypted on this device only, never uploaded or written into diagnostic reports.",
                         fontSize = 12.5.sp,
                         color = MineralColors.Ash400,
                     )
@@ -176,13 +176,13 @@ fun AccountsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                if (acct.active) TechnicalTag("当前活动", brand = true)
-                                TechnicalTag("模型 $liveModels")
-                                if (acct.deviceBound) TechnicalTag("设备绑定 ~2h", warn = true)
+                                if (acct.active) TechnicalTag("Active now", brand = true)
+                                TechnicalTag("Models $liveModels")
+                                if (acct.deviceBound) TechnicalTag("Device-bound ~2h", warn = true)
                             }
 
                             Text(
-                                text = "ID ${acct.id}${if (acct.lastError.isNotBlank()) " · 错误：${acct.lastError}" else ""}",
+                                text = "ID ${acct.id}${if (acct.lastError.isNotBlank()) " · Error: ${acct.lastError}" else ""}",
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 11.sp,
                                 color = if (acct.lastError.isNotBlank()) MineralColors.StatusErrorText else MineralColors.Ash400,
@@ -194,7 +194,7 @@ fun AccountsScreen(
                             ) {
                                 if (!acct.active) {
                                     CeramicButton(
-                                        text = "设为活动",
+                                        text = "Set active",
                                         onClick = { onSwitchAccount(acct.id, false) },
                                         style = CeramicButtonStyle.PRIMARY,
                                         compact = true,
@@ -202,14 +202,14 @@ fun AccountsScreen(
                                     )
                                 }
                                 CeramicButton(
-                                    text = if (acct.active) "验证/刷新" else "验证",
+                                    text = if (acct.active) "Verify / refresh" else "Verify",
                                     onClick = { onVerifyAccount(acct.id, acct.active) },
                                     enabled = ui.isRunningLike,
                                     compact = true,
                                     modifier = Modifier.weight(1f),
                                 )
                                 CeramicButton(
-                                    text = "改名",
+                                    text = "Rename",
                                     onClick = {
                                         renameTarget = acct
                                         renameText = acct.displayName
@@ -218,7 +218,7 @@ fun AccountsScreen(
                                     compact = true,
                                 )
                                 CeramicButton(
-                                    text = "删除",
+                                    text = "Delete",
                                     onClick = { deleteTarget = acct },
                                     style = CeramicButtonStyle.DANGER,
                                     compact = true,
@@ -227,7 +227,7 @@ fun AccountsScreen(
 
                             if (acct.active && ui.isRunningLike) {
                                 CeramicButton(
-                                    text = "清除当前账户会话缓存",
+                                    text = "Clear current account session cache",
                                     onClick = { onClearCache(acct.id) },
                                     style = CeramicButtonStyle.GHOST,
                                     compact = true,
@@ -241,7 +241,7 @@ fun AccountsScreen(
 
             Spacer(Modifier.height(18.dp))
             CeramicButton(
-                text = "退出并清除全部本机账户",
+                text = "Sign out and clear all on-device accounts",
                 onClick = { showClearAllConfirm = true },
                 style = CeramicButtonStyle.DANGER,
                 modifier = Modifier.fillMaxWidth(),
@@ -255,11 +255,11 @@ fun AccountsScreen(
             containerColor = MineralColors.Charcoal850,
             titleContentColor = MineralColors.Bone100,
             textContentColor = MineralColors.Bone200,
-            title = { Text("导入会话文件") },
+            title = { Text("Import session file") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SegmentedMineralBar(
-                        options = listOf(true to "添加新账户", false to "更新当前账户"),
+                        options = listOf(true to "Add new account", false to "Update current account"),
                         selected = fileModeAddNew,
                         onSelect = { fileModeAddNew = it },
                     )
@@ -267,18 +267,18 @@ fun AccountsScreen(
                         MineralTextField(
                             value = fileDisplayName,
                             onValueChange = { fileDisplayName = it.take(64) },
-                            label = "账户名称（可选）",
-                            placeholder = "留空自动编号",
+                            label = "Account name (optional)",
+                            placeholder = "Leave blank for auto-numbering",
                         )
                     }
                 }
             },
             dismissButton = {
-                CeramicButton(text = "取消", onClick = { showFileImportMode = false }, style = CeramicButtonStyle.GHOST, compact = true)
+                CeramicButton(text = "Cancel", onClick = { showFileImportMode = false }, style = CeramicButtonStyle.GHOST, compact = true)
             },
             confirmButton = {
                 CeramicButton(
-                    text = "选择文件",
+                    text = "Choose file",
                     onClick = {
                         showFileImportMode = false
                         onPickSessionFile(fileModeAddNew, fileDisplayName.trim())
@@ -296,20 +296,20 @@ fun AccountsScreen(
             containerColor = MineralColors.Charcoal850,
             titleContentColor = MineralColors.Bone100,
             textContentColor = MineralColors.Bone200,
-            title = { Text("修改账户名称") },
+            title = { Text("Rename account") },
             text = {
                 MineralTextField(
                     value = renameText,
                     onValueChange = { renameText = it.take(64) },
-                    label = "新名称",
+                    label = "New name",
                 )
             },
             dismissButton = {
-                CeramicButton(text = "取消", onClick = { renameTarget = null }, style = CeramicButtonStyle.GHOST, compact = true)
+                CeramicButton(text = "Cancel", onClick = { renameTarget = null }, style = CeramicButtonStyle.GHOST, compact = true)
             },
             confirmButton = {
                 CeramicButton(
-                    text = "保存",
+                    text = "Save",
                     onClick = {
                         val trimmed = renameText.trim()
                         if (trimmed.isNotEmpty()) onRenameAccount(target.id, trimmed)
@@ -329,14 +329,14 @@ fun AccountsScreen(
             containerColor = MineralColors.Charcoal850,
             titleContentColor = MineralColors.Bone100,
             textContentColor = MineralColors.Bone200,
-            title = { Text("删除账户「${target.displayName}」？") },
-            text = { Text("将删除该账户在本机的 Keystore 加密凭据。若为活动账户将自动切换至其他已保存账户。") },
+            title = { Text("Delete account “${target.displayName}”?") },
+            text = { Text("This account Keystore-encrypted credentials on this device will be deleted. If it is the active account, another saved account becomes active automatically.") },
             dismissButton = {
-                CeramicButton(text = "取消", onClick = { deleteTarget = null }, style = CeramicButtonStyle.GHOST, compact = true)
+                CeramicButton(text = "Cancel", onClick = { deleteTarget = null }, style = CeramicButtonStyle.GHOST, compact = true)
             },
             confirmButton = {
                 CeramicButton(
-                    text = "确认删除",
+                    text = "Confirm delete",
                     onClick = {
                         val id = target.id
                         deleteTarget = null
@@ -355,14 +355,14 @@ fun AccountsScreen(
             containerColor = MineralColors.Charcoal850,
             titleContentColor = MineralColors.Bone100,
             textContentColor = MineralColors.Bone200,
-            title = { Text("退出并清除全部本机账户？") },
-            text = { Text("原始导入文件仍由你管理。所有本机加密凭据与运行时缓存将被移除。") },
+            title = { Text("Sign out and clear all on-device accounts?") },
+            text = { Text("The original import file stays under your control. All on-device encrypted credentials and runtime cache will be removed.") },
             dismissButton = {
-                CeramicButton(text = "取消", onClick = { showClearAllConfirm = false }, style = CeramicButtonStyle.GHOST, compact = true)
+                CeramicButton(text = "Cancel", onClick = { showClearAllConfirm = false }, style = CeramicButtonStyle.GHOST, compact = true)
             },
             confirmButton = {
                 CeramicButton(
-                    text = "确认全部清除",
+                    text = "Confirm clear all",
                     onClick = {
                         showClearAllConfirm = false
                         onClearAllAccounts()

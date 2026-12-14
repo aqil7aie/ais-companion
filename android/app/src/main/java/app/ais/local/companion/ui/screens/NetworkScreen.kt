@@ -64,22 +64,22 @@ fun NetworkScreen(
     ) {
         MonolithEditorialHeader(
             index = "04",
-            sectionName = "导管拓扑",
-            subTag = "端口 · 代理 · 队列",
-            title = "网络与调度配置",
-            subtitle = "修改严格环回监听端口、有界 FIFO 队列以及上游代理（凭据以 Android Keystore 加密存储）。",
+            sectionName = "Conduit topology",
+            subTag = "Port · Proxy · Queue",
+            title = "Network and scheduling settings",
+            subtitle = "Change the strict loopback listen port, bounded FIFO queue and upstream proxy (credentials encrypted with Android Keystore).",
             symbol = BionicSymbolId.Network,
             gleamKey = ui.gleamKey,
         )
 
         // 04.A Listen Port & Queue
-        MonolithSectionHeader(code = "04.A", title = "环回监听与请求队列")
+        MonolithSectionHeader(code = "04.A", title = "Loopback listener and request queue")
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             MineralTextField(
                 value = portText,
                 onValueChange = { portText = it.filter { c -> c.isDigit() }.take(5) },
-                label = "本地监听端口（127.0.0.1，1024–65535）",
+                label = "Local listen port (127.0.0.1, 1024–65535)",
                 monospace = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
@@ -87,7 +87,7 @@ fun NetworkScreen(
                 MineralTextField(
                     value = queueMaxText,
                     onValueChange = { queueMaxText = it.filter { c -> c.isDigit() }.take(2) },
-                    label = "排队容量 (0–32)",
+                    label = "Queue capacity (0–32)",
                     monospace = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
@@ -95,14 +95,14 @@ fun NetworkScreen(
                 MineralTextField(
                     value = queueTimeoutText,
                     onValueChange = { queueTimeoutText = it.filter { c -> c.isDigit() }.take(3) },
-                    label = "排队超时 (1–300s)",
+                    label = "Queue timeout (1–300s)",
                     monospace = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
                 )
             }
             CeramicButton(
-                text = "保存监听与队列配置",
+                text = "Save listener and queue settings",
                 onClick = {
                     val p = portText.trim().toIntOrNull() ?: ui.listenPort
                     val qm = queueMaxText.trim().toIntOrNull() ?: ui.queueMaxSize
@@ -115,14 +115,14 @@ fun NetworkScreen(
         }
 
         // 04.B Upstream Proxy
-        MonolithSectionHeader(code = "04.B", title = "上游代理配置")
+        MonolithSectionHeader(code = "04.B", title = "Upstream proxy settings")
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("代理模式", fontSize = 12.sp, color = MineralColors.Bone200)
+            Text("Proxy mode", fontSize = 12.sp, color = MineralColors.Bone200)
             SegmentedMineralBar(
                 options = listOf(
-                    "system" to "跟随系统",
-                    "direct" to "直连",
+                    "system" to "Follow system",
+                    "direct" to "Direct",
                     "http" to "HTTP",
                     "socks5" to "SOCKS5",
                 ),
@@ -136,7 +136,7 @@ fun NetworkScreen(
 
             if (isCustom) {
                 if (proxyMode == "http") {
-                    Text("代理协议", fontSize = 12.sp, color = MineralColors.Bone200)
+                    Text("Proxy protocol", fontSize = 12.sp, color = MineralColors.Bone200)
                     SegmentedMineralBar(
                         options = listOf("http" to "HTTP", "https" to "HTTPS"),
                         selected = if (proxyScheme == "https") "https" else "http",
@@ -148,7 +148,7 @@ fun NetworkScreen(
                     MineralTextField(
                         value = proxyHost,
                         onValueChange = { proxyHost = it },
-                        label = "代理主机",
+                        label = "Proxy host",
                         placeholder = "127.0.0.1",
                         monospace = true,
                         modifier = Modifier.weight(1.6f),
@@ -156,7 +156,7 @@ fun NetworkScreen(
                     MineralTextField(
                         value = proxyPort,
                         onValueChange = { proxyPort = it.filter { c -> c.isDigit() }.take(5) },
-                        label = "端口",
+                        label = "Port",
                         placeholder = "7890",
                         monospace = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -170,8 +170,8 @@ fun NetworkScreen(
                         proxyUser = it
                         authEdited = true
                     },
-                    label = if (hasSavedAuth && !authEdited) "代理用户名（已加密留存）" else "代理用户名（可选）",
-                    placeholder = if (hasSavedAuth && !authEdited) "留空保持原凭据" else "无认证可留空",
+                    label = if (hasSavedAuth && !authEdited) "Proxy username (saved encrypted)" else "Proxy username (optional)",
+                    placeholder = if (hasSavedAuth && !authEdited) "Leave blank to keep saved credentials" else "Leave blank if no auth",
                 )
 
                 MineralTextField(
@@ -180,16 +180,16 @@ fun NetworkScreen(
                         proxyPass = it
                         authEdited = true
                     },
-                    label = "代理密码（Keystore 加密）",
-                    placeholder = if (hasSavedAuth && !authEdited) "••••••••（留空不变）" else "无认证可留空",
+                    label = "Proxy password (Keystore encrypted)",
+                    placeholder = if (hasSavedAuth && !authEdited) "•••••••• (leave blank to keep)" else "Leave blank if no auth",
                     visualTransformation = PasswordVisualTransformation(),
                 )
             } else {
                 EngravedBanner(
                     text = if (proxyMode == "system") {
-                        "自动跟随 Android VPN / Wi-Fi 系统代理变化，切换节点时执行去抖动恢复。"
+                        "Automatically follows Android VPN / Wi-Fi system proxy changes, with debounced recovery when switching nodes."
                     } else {
-                        "当前为直连模式，忽略系统 HTTP 代理。"
+                        "Direct connection mode; system HTTP proxy is ignored."
                     },
                     tone = StatusTone.IDLE,
                 )
@@ -204,7 +204,7 @@ fun NetworkScreen(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CeramicButton(
-                    text = if (testing) "测试中…" else "测试代理",
+                    text = if (testing) "Testing…" else "Test proxy",
                     onClick = {
                         testing = true
                         testResult = null
@@ -218,7 +218,7 @@ fun NetworkScreen(
                     modifier = Modifier.weight(1f),
                 )
                 CeramicButton(
-                    text = "恢复默认",
+                    text = "Restore defaults",
                     onClick = {
                         testResult = null
                         onResetProxy()
@@ -229,7 +229,7 @@ fun NetworkScreen(
             }
 
             CeramicButton(
-                text = "保存并应用代理",
+                text = "Save and apply proxy",
                 onClick = {
                     onSaveProxy(buildProxy(), !authEdited && hasSavedAuth)
                     authEdited = false

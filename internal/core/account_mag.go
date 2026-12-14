@@ -695,14 +695,14 @@ func (r *onlineAccountRuntime) Generate(
 		return GenerateResult{}, &UpstreamError{
 			Cause:   ErrUnsupportedFeature,
 			Code:    "model_tools_unsupported",
-			Message: "所选模型在 Google AI Studio 中不支持函数工具调用（function_declarations），请切换支持工具调用的模型。",
+			Message: "The selected model does not support function tool calling (function_declarations) in Google AI Studio. Please switch to a model that supports tool calling.",
 		}
 	}
 	if opts.ResponseFormat != nil && opts.ResponseFormat.Type != "" && opts.ResponseFormat.Type != "text" && !r.modelSupportsStructuredOutput(model) {
 		return GenerateResult{}, &UpstreamError{
 			Cause:   ErrStructuredOutputUnsupported,
 			Code:    "structured_output_unsupported",
-			Message: "所选模型不支持结构化输出（response_format），请切换支持结构化输出的模型。",
+			Message: "The selected model does not support structured output (response_format). Please switch to a model that supports structured output.",
 		}
 	}
 	lease, err := r.pool.AcquireAccount(ctx, r.account.ID)
@@ -759,10 +759,10 @@ func (r *onlineAccountRuntime) Generate(
 
 func finalizeTransientPermissionError(telemetry RetryTelemetry) error {
 	code := "model_permission_denied"
-	message := "当前账户访问所选模型被上游拒绝（PERMISSION_DENIED），不影响账户其他模型。"
+	message := "The upstream denied this account access to the selected model (PERMISSION_DENIED). Other models on the account are unaffected."
 	if telemetry.RecoveryOutcome == string(RetryOutcomeBudgetExceeded) {
 		code += ":budget_exceeded"
-		message = "当前账户访问所选模型被上游拒绝，剩余时间不足以再次尝试。"
+		message = "The upstream denied this account access to the selected model, and there is not enough time left to retry."
 	}
 	return &UpstreamError{Cause: ErrModelPermissionDenied, Code: code, Message: message}
 }

@@ -53,7 +53,7 @@ public final class CompanionService extends Service {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final CopyOnWriteArrayList<Runnable> LISTENERS = new CopyOnWriteArrayList<>();
     private static final CopyOnWriteArrayList<Consumer<JSONObject>> EVENT_LISTENERS = new CopyOnWriteArrayList<>();
-    static volatile String status = "服务已停止";
+    static volatile String status = "Service stopped";
     static volatile String state = "stopped";
     private static String lastStartError = "";
     private static volatile boolean loaded;
@@ -245,21 +245,21 @@ public final class CompanionService extends Service {
     }
 
     private void stopStartedService(long gen, int startId, boolean forgetPairing) {
-        if (!"stopping".equals(state)) update("stopping", "正在停止服务并等待资源回收…");
+        if (!"stopping".equals(state)) update("stopping", "Stopping the service and waiting for resources to be released…");
         // Queue the accepted stop before any later start, even if that start supersedes its UI result.
         WORKER.execute(() -> {
             saveRestore(false);
             if (owner == this) stopOffline();
             if (startingOwner == this) startingOwner = null;
             lastStartError = "";
-            String message = "服务已停止";
+            String message = "Service stopped";
             if (forgetPairing) {
                 try {
                     PairingVault.remove(this);
-                    message = "配对密钥已删除";
+                    message = "Pairing key deleted";
                 } catch (Exception e) {
                     lastStartError = "pairing_clear_failed";
-                    message = "配对密钥删除失败，请重试。";
+                    message = "Failed to delete the pairing key. Please retry.";
                 }
             }
             final String stoppedMessage = message;
@@ -906,7 +906,7 @@ public final class CompanionService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         getSystemService(NotificationManager.class).createNotificationChannel(
-            new NotificationChannel(CHANNEL, "AIS 本地服务", NotificationManager.IMPORTANCE_LOW));
+            new NotificationChannel(CHANNEL, "AIS local service", NotificationManager.IMPORTANCE_LOW));
         registerNetworkAndPowerMonitors();
     }
 
@@ -1062,10 +1062,10 @@ public final class CompanionService extends Service {
                     MAIN.post(() -> {
                         if (destroyed || owner != this || generation != SERVICE_GEN.get() || "stopping".equals(state)) return;
                         switch (coreState) {
-                        case "reauth_required": update(coreState, "账户需要重新认证，请重新导入凭据"); break;
-                        case "network_recovering": update(coreState, "网络变化，正在恢复连接…"); break;
-                        case "runtime_recovering": update(coreState, "正在恢复核心运行时…"); break;
-                        case "running": update(coreState, "本地服务运行中"); break;
+                        case "reauth_required": update(coreState, "Account needs re-authentication. Re-import credentials"); break;
+                        case "network_recovering": update(coreState, "Network changed; reconnecting…"); break;
+                        case "runtime_recovering": update(coreState, "Restoring the core runtime…"); break;
+                        case "running": update(coreState, "Local service running"); break;
                         }
                     });
                 }
@@ -1141,7 +1141,7 @@ public final class CompanionService extends Service {
         try {
             String initState = START.equals(action) && owner != this ? "starting" : state;
             String initMsg = START.equals(action) && owner != this
-                ? (recovery ? "正在恢复本地服务…" : "正在启动伴侣核心…") : status;
+                ? (recovery ? "Restoring the local service…" : "Starting the companion core…") : status;
             startForeground(41891, notification(initState, initMsg));
         } catch (RuntimeException e) {
             if (START.equals(action) && wasRunning(this)) {
@@ -1182,12 +1182,12 @@ public final class CompanionService extends Service {
             return true;
         }
         lastStartError = "";
-        update("starting", recovery ? "正在恢复本地服务…" : "正在启动伴侣核心…");
+        update("starting", recovery ? "Restoring the local service…" : "Starting the companion core…");
         try {
             loadCore();
         } catch (LinkageError | SecurityException e) {
             lastStartError = "native_load_failed";
-            update("fatal_error", "无法加载此设备的原生核心。请检查安装包 ABI。");
+            update("fatal_error", "Could not load the native core for this device. Check the package ABI.");
             return false;
         }
         String key;
@@ -1195,7 +1195,7 @@ public final class CompanionService extends Service {
             key = PairingVault.getOrCreate(this);
         } catch (Exception e) {
             lastStartError = "pairing_unavailable";
-            update("fatal_error", "无法读取配对密钥，请删除配对密钥后重试。");
+            update("fatal_error", "Could not read the pairing key. Delete the pairing key and retry.");
             return false;
         }
         if (destroyed || SERVICE_GEN.get() != gen) return false;
@@ -1223,7 +1223,7 @@ public final class CompanionService extends Service {
             startRes = startConfigNative(payload);
         } catch (JSONException | LinkageError e) {
             lastStartError = "core_initialization_failed";
-            update("fatal_error", "核心初始化失败，请导出诊断报告。");
+            update("fatal_error", "Core initialization failed. Export a diagnostic report.");
             return false;
         } finally {
             if (payload != null) Arrays.fill(payload, (byte) 0);
@@ -1232,10 +1232,10 @@ public final class CompanionService extends Service {
             try { lastStartError = readNativeReport().optString("last_error", "core_initialization_failed"); }
             catch (JSONException e) { lastStartError = "core_initialization_failed"; }
             update("fatal_error", "port_unavailable".equals(lastStartError)
-                ? "本地端口 " + svcCfg.listenPort + " 已被占用，请关闭占用程序或更换端口后重试。"
+                ? "Local port " + svcCfg.listenPort + " is already in use. Close the app using it or change the port, then retry."
                 : "proxy_config_error".equals(lastStartError)
-                    ? "代理配置无效，请检查网络配置后重试。"
-                    : "核心初始化失败，请导出诊断报告。");
+                    ? "Invalid proxy settings. Check the network settings and retry."
+                    : "Core initialization failed. Export a diagnostic report.");
             return false;
         }
         if (destroyed || SERVICE_GEN.get() != gen) {
@@ -1250,9 +1250,9 @@ public final class CompanionService extends Service {
         getSharedPreferences("companion-service", MODE_PRIVATE).edit()
             .putBoolean("boot_recovery_deferred", false).putBoolean("restore", true).commit();
         if ("expired".equals(managedStatus) || "restricted".equals(managedStatus)) {
-            update("reauth_required", "账户需要重新认证，请重新导入凭据");
+            update("reauth_required", "Account needs re-authentication. Re-import credentials");
         } else {
-            update("running", "本地服务运行中");
+            update("running", "Local service running");
         }
         return true;
     }
@@ -1283,19 +1283,19 @@ public final class CompanionService extends Service {
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), immutable);
         PendingIntent stop = PendingIntent.getService(this, 1,
             new Intent(this, CompanionService.class).setAction(STOP), immutable);
-        String body = "本地服务已启用，酒馆可连接本机端口 " + currentPort(this);
-        if ("network_recovering".equals(curState)) body = "检测到网络变化，正在恢复连接…";
-        else if ("runtime_recovering".equals(curState)) body = "正在恢复核心运行时…";
-        else if ("reauth_required".equals(curState)) body = "账户会话已失效，请打开伴侣重新导入凭据";
-        else if ("starting".equals(curState)) body = "正在启动本地服务…";
-        else if (curMessage != null && !curMessage.isEmpty() && !"本地服务运行中".equals(curMessage)) body = curMessage;
+        String body = "Local service enabled; SillyTavern can connect to local port " + currentPort(this);
+        if ("network_recovering".equals(curState)) body = "Network change detected; reconnecting…";
+        else if ("runtime_recovering".equals(curState)) body = "Restoring the core runtime…";
+        else if ("reauth_required".equals(curState)) body = "Account session expired. Open the companion and re-import credentials";
+        else if ("starting".equals(curState)) body = "Starting the local service…";
+        else if (curMessage != null && !curMessage.isEmpty() && !"Local service running".equals(curMessage)) body = curMessage;
         int smallIcon = getResources().getIdentifier("ic_stat_ais_bloom", "drawable", getPackageName());
         if (smallIcon == 0) smallIcon = android.R.drawable.ic_dialog_info;
         return new Notification.Builder(this, CHANNEL)
             .setSmallIcon(smallIcon)
-            .setContentTitle("AIS 本地伴侣").setContentText(body)
+            .setContentTitle("AIS Companion").setContentText(body)
             .setContentIntent(open).setOngoing(true)
-            .addAction(new Notification.Action.Builder(null, "停止", stop).build())
+            .addAction(new Notification.Action.Builder(null, "Stop", stop).build())
             .build();
     }
 
@@ -1311,10 +1311,10 @@ public final class CompanionService extends Service {
         WORKER.execute(() -> {
             if (owner == this) {
                 stopOffline();
-                update("stopped", "服务已停止，重新启动可恢复连接。");
+                update("stopped", "Service stopped. Start again to reconnect.");
             } else if (startingOwner == this) {
                 startingOwner = null;
-                if ("starting".equals(state)) update("stopped", "启动已中断，可以重新启动。");
+                if ("starting".equals(state)) update("stopped", "Startup interrupted; you can start again.");
             }
         });
         super.onDestroy();

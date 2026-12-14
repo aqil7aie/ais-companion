@@ -68,10 +68,10 @@ fun OverviewScreen(
     ) {
         MonolithEditorialHeader(
             index = "01",
-            sectionName = "根脉枢纽",
+            sectionName = "Root hub",
             subTag = "v${ui.versionName}",
-            title = "本机中继枢纽",
-            subtitle = "在 127.0.0.1 环回提供 OpenAI 兼容端点，凭据由 Android Keystore 硬件级加密保存。",
+            title = "On-device relay hub",
+            subtitle = "OpenAI-compatible endpoint on 127.0.0.1 loopback; credentials protected by hardware-backed Android Keystore encryption.",
             symbol = BionicSymbolId.Overview,
             gleamKey = ui.gleamKey,
             nodeAccent = nodeColor,
@@ -97,7 +97,7 @@ fun OverviewScreen(
             ) {
                 StatusDiamondBadge(label = stateLabel, tone = stateTone)
                 Text(
-                    text = if (ui.isRunningLike) "端口 ${ui.listenPort}" else ui.runtimeLabel,
+                    text = if (ui.isRunningLike) "Port ${ui.listenPort}" else ui.runtimeLabel,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
                     color = MineralColors.Ash400,
@@ -119,7 +119,7 @@ fun OverviewScreen(
             ) {
                 if (!ui.isRunningLike) {
                     CeramicButton(
-                        text = if (ui.serviceState == "starting") "正在启动…" else "启动服务",
+                        text = if (ui.serviceState == "starting") "Starting…" else "Start service",
                         onClick = onStartService,
                         style = CeramicButtonStyle.PRIMARY,
                         enabled = !ui.isBusyTransition,
@@ -127,7 +127,7 @@ fun OverviewScreen(
                     )
                 } else {
                     CeramicButton(
-                        text = if (ui.serviceState == "stopping") "正在停止…" else "停止服务",
+                        text = if (ui.serviceState == "stopping") "Stopping…" else "Stop service",
                         onClick = onStopService,
                         style = CeramicButtonStyle.SECONDARY,
                         enabled = !ui.isBusyTransition,
@@ -136,13 +136,13 @@ fun OverviewScreen(
                 }
                 if (ui.serviceState == "network_recovering" || ui.serviceState == "runtime_recovering" || ui.serviceState == "fatal_error") {
                     CeramicButton(
-                        text = "立即恢复",
+                        text = "Recover now",
                         onClick = onRecoverService,
                         style = CeramicButtonStyle.GHOST,
                     )
                 } else if (ui.serviceState == "reauth_required") {
                     CeramicButton(
-                        text = "重导凭据",
+                        text = "Re-import credentials",
                         onClick = { onNavigate(MobileTab.Accounts) },
                         style = CeramicButtonStyle.PRIMARY,
                     )
@@ -162,17 +162,17 @@ fun OverviewScreen(
         ) {
             Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 MetricCell(
-                    label = "活动账户",
-                    value = activeAcct?.displayName ?: "未导入",
-                    sub = "$acctLabel · ${ui.activeAccountModels} 模型",
+                    label = "Active account",
+                    value = activeAcct?.displayName ?: "Not imported",
+                    sub = "$acctLabel · ${ui.activeAccountModels} models",
                     monoValue = false,
                     modifier = Modifier.weight(1f),
                 )
                 Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(MineralColors.Groove))
                 MetricCell(
-                    label = "出口环境",
-                    value = ui.envTimezone.ifBlank { "待探测" },
-                    sub = if (ui.envLocale.isNotBlank()) "${ui.envLocale} · ${envSourceCn(ui.envSource)}" else "验证后自动匹配",
+                    label = "Egress environment",
+                    value = ui.envTimezone.ifBlank { "Not probed" },
+                    sub = if (ui.envLocale.isNotBlank()) "${ui.envLocale} · ${envSourceCn(ui.envSource)}" else "Auto-matched after verification",
                     monoValue = true,
                     modifier = Modifier.weight(1f),
                 )
@@ -180,17 +180,17 @@ fun OverviewScreen(
             HorizontalDivider(thickness = 1.dp, color = MineralColors.Groove)
             Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 MetricCell(
-                    label = "FIFO 队列",
+                    label = "FIFO queue",
                     value = "${ui.queueRunning} / ${ui.queueQueued}/${ui.queueMaxSize}",
-                    sub = if (ui.currentModel.isNotBlank()) ui.currentModel else "执行 / 排队",
+                    sub = if (ui.currentModel.isNotBlank()) ui.currentModel else "Running / queued",
                     monoValue = true,
                     modifier = Modifier.weight(1f),
                 )
                 Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(MineralColors.Groove))
                 MetricCell(
-                    label = "代理模式",
+                    label = "Proxy mode",
                     value = ui.proxy.mode.ifBlank { "system" },
-                    sub = if (ui.proxy.host.isNotBlank()) "${ui.proxy.host}:${ui.proxy.port}" else "监听系统网络",
+                    sub = if (ui.proxy.host.isNotBlank()) "${ui.proxy.host}:${ui.proxy.port}" else "Monitoring system network",
                     monoValue = true,
                     modifier = Modifier.weight(1f),
                 )
@@ -200,9 +200,9 @@ fun OverviewScreen(
         if (ui.activeDeviceBound) {
             Spacer(Modifier.height(12.dp))
             EngravedBanner(
-                text = "当前为设备绑定会话（__Secure-1PSIDRTS），约 2 小时后可能失效，失效后重新导入即可。",
+                text = "This is a device-bound session (__Secure-1PSIDRTS); it may expire in about 2 hours. Re-import after expiry.",
                 tone = StatusTone.WARN,
-                actionLabel = "账户",
+                actionLabel = "Account",
                 onAction = { onNavigate(MobileTab.Accounts) },
             )
         }
@@ -210,22 +210,22 @@ fun OverviewScreen(
         if (ui.queueRunning > 0) {
             Spacer(Modifier.height(12.dp))
             EngravedBanner(
-                text = "正在生成 ${ui.currentModel.ifBlank { "活跃请求" }}${if (ui.queueQueued > 0) "（排队 ${ui.queueQueued}）" else ""}",
+                text = "Generating ${ui.currentModel.ifBlank { "active request" }}${if (ui.queueQueued > 0) " (queued ${ui.queueQueued})" else ""}",
                 tone = StatusTone.BRAND,
-                actionLabel = "中止",
+                actionLabel = "Abort",
                 onAction = onCancelActive,
             )
         }
 
         // 01.A Loopback & Pairing Bench
-        MonolithSectionHeader(code = "01.A", title = "连接酒馆（ST / TT）")
+        MonolithSectionHeader(code = "01.A", title = "Connect SillyTavern (ST / TT)")
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("本地 API 地址（Custom OpenAI-compatible）", fontSize = 12.sp, color = MineralColors.Ash400)
+            Text("Local API address (Custom OpenAI-compatible)", fontSize = 12.sp, color = MineralColors.Ash400)
             RecessedSlot(
                 value = ui.baseUrl,
                 trailing = {
-                    CeramicButton(text = "复制", onClick = onCopyEndpoint, compact = true)
+                    CeramicButton(text = "Copy", onClick = onCopyEndpoint, compact = true)
                 },
             )
 
@@ -234,9 +234,9 @@ fun OverviewScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("配对密钥（API Key）", fontSize = 12.sp, color = MineralColors.Ash400)
+                Text("Pairing key (API Key)", fontSize = 12.sp, color = MineralColors.Ash400)
                 Text(
-                    text = if (ui.clipboardCountdownSec > 0) "剪贴板 ${ui.clipboardCountdownSec}s 后清空" else "Keystore 加密",
+                    text = if (ui.clipboardCountdownSec > 0) "Clipboard clears in ${ui.clipboardCountdownSec}s" else "Keystore encrypted",
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
                     color = if (ui.clipboardCountdownSec > 0) MineralColors.MistViolet300 else MineralColors.Ash500,
@@ -247,7 +247,7 @@ fun OverviewScreen(
                 muted = !revealKey,
                 trailing = {
                     CeramicButton(
-                        text = if (revealKey) "隐藏" else "查看",
+                        text = if (revealKey) "Hide" else "Show",
                         onClick = {
                             if (revealKey) {
                                 revealKey = false
@@ -265,7 +265,7 @@ fun OverviewScreen(
                         compact = true,
                     )
                     CeramicButton(
-                        text = "复制",
+                        text = "Copy",
                         onClick = onCopyPairingKey,
                         style = CeramicButtonStyle.PRIMARY,
                         compact = true,
@@ -286,13 +286,13 @@ fun OverviewScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 CeramicButton(
-                    text = "端口与代理",
+                    text = "Port and proxy",
                     onClick = { onNavigate(MobileTab.Network) },
                     style = CeramicButtonStyle.GHOST,
                     modifier = Modifier.weight(1f),
                 )
                 CeramicButton(
-                    text = "删除密钥并停止",
+                    text = "Delete key and stop",
                     onClick = { showForgetConfirm = true },
                     style = CeramicButtonStyle.DANGER,
                     modifier = Modifier.weight(1f),
@@ -321,15 +321,15 @@ fun OverviewScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("01.B · 离线连通性自检", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = MineralColors.Bone200)
+                    Text("01.B · Offline connectivity self-check", fontSize = 13.5.sp, fontWeight = FontWeight.Medium, color = MineralColors.Bone200)
                     Text(
-                        text = if (ui.offlineState == "active") "ais-session-fixture 有效" else "内置测试账户（离线调试用）",
+                        text = if (ui.offlineState == "active") "ais-session-fixture active" else "Built-in test account (offline debugging)",
                         fontSize = 11.5.sp,
                         color = MineralColors.Ash400,
                     )
                 }
                 Text(
-                    text = if (offlineExpanded) "收起" else "展开",
+                    text = if (offlineExpanded) "Collapse" else "Expand",
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.5.sp,
                     color = MineralColors.MistViolet300,
@@ -342,21 +342,21 @@ fun OverviewScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     val info = when (ui.offlineState) {
-                        "active" -> "测试会话有效至 ${DateFormat.getDateTimeInstance().format(Date(ui.offlineExpiresAtMs))}。在酒馆选择 ais-session-fixture。"
-                        "expired" -> "测试会话已失效，可重新创建。"
-                        "unavailable" -> "无法读取或保存测试会话，请清除后重试。"
-                        else -> "未登录测试账户。离线模型 ais-offline 可独立用于连通性自检。"
+                        "active" -> "Test session valid until ${DateFormat.getDateTimeInstance().format(Date(ui.offlineExpiresAtMs))}. Select ais-session-fixture in SillyTavern."
+                        "expired" -> "Test session expired; you can create it again."
+                        "unavailable" -> "Could not read or save the test session. Clear it and retry."
+                        else -> "Test account not signed in. The offline model ais-offline works independently for connectivity self-check."
                     }
                     Text(info, fontSize = 12.5.sp, color = MineralColors.Bone200)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                         CeramicButton(
-                            text = "登录测试账户",
+                            text = "Sign in test account",
                             onClick = onSignInOffline,
                             compact = true,
                             modifier = Modifier.weight(1f),
                         )
                         CeramicButton(
-                            text = "退出并清除",
+                            text = "Sign out and clear",
                             onClick = { showClearOfflineConfirm = true },
                             style = CeramicButtonStyle.DANGER,
                             enabled = ui.offlineState != "signed_out",
@@ -375,14 +375,14 @@ fun OverviewScreen(
             containerColor = MineralColors.Charcoal850,
             titleContentColor = MineralColors.Bone100,
             textContentColor = MineralColors.Bone200,
-            title = { Text("撤销现有的酒馆配对？") },
-            text = { Text("将立即停止本地服务并删除当前配对密钥，下次连接需在酒馆中重新填写新密钥。") },
+            title = { Text("Revoke the current SillyTavern pairing?") },
+            text = { Text("The local service will stop immediately and the current pairing key will be deleted; next connection requires entering the new key in SillyTavern.") },
             dismissButton = {
-                CeramicButton(text = "取消", onClick = { showForgetConfirm = false }, style = CeramicButtonStyle.GHOST, compact = true)
+                CeramicButton(text = "Cancel", onClick = { showForgetConfirm = false }, style = CeramicButtonStyle.GHOST, compact = true)
             },
             confirmButton = {
                 CeramicButton(
-                    text = "确认撤销",
+                    text = "Confirm revoke",
                     onClick = {
                         showForgetConfirm = false
                         revealKey = false
@@ -402,14 +402,14 @@ fun OverviewScreen(
             containerColor = MineralColors.Charcoal850,
             titleContentColor = MineralColors.Bone100,
             textContentColor = MineralColors.Bone200,
-            title = { Text("清除测试账户？") },
-            text = { Text("此设备上的 24 小时离线测试会话将失效。") },
+            title = { Text("Clear test account?") },
+            text = { Text("The 24-hour offline test session on this device will expire.") },
             dismissButton = {
-                CeramicButton(text = "取消", onClick = { showClearOfflineConfirm = false }, style = CeramicButtonStyle.GHOST, compact = true)
+                CeramicButton(text = "Cancel", onClick = { showClearOfflineConfirm = false }, style = CeramicButtonStyle.GHOST, compact = true)
             },
             confirmButton = {
                 CeramicButton(
-                    text = "退出并清除",
+                    text = "Sign out and clear",
                     onClick = {
                         showClearOfflineConfirm = false
                         onClearOffline()

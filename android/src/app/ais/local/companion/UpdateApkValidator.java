@@ -39,11 +39,11 @@ final class UpdateApkValidator {
         JSONObject out = new JSONObject();
         try {
             if (apkPath == null || apkPath.trim().isEmpty()) {
-                return fail(out, "update_verify_failed", "未指定 APK 文件路径。");
+                return fail(out, "update_verify_failed", "No APK file path specified.");
             }
             File file = new File(apkPath);
             if (!file.isFile() || file.length() <= 0) {
-                return fail(out, "update_verify_failed", "APK 文件不存在或为空。");
+                return fail(out, "update_verify_failed", "APK file is missing or empty.");
             }
 
             String actualSha256 = sha256File(file);
@@ -51,10 +51,10 @@ final class UpdateApkValidator {
             out.put("file_size", file.length());
             String expectedNorm = expectedSha256 == null ? "" : expectedSha256.trim().toLowerCase(Locale.ROOT);
             if (!expectedNorm.matches("[0-9a-f]{64}")) {
-                return fail(out, "update_verify_failed", "缺少有效的 APK SHA-256 预期摘要，已拒绝无校验安装。");
+                return fail(out, "update_verify_failed", "Missing a valid APK SHA-256 expected digest; unverified install refused.");
             }
             if (!expectedNorm.equals(actualSha256)) {
-                return fail(out, "update_verify_failed", "APK 文件 SHA-256 哈希校验不匹配。");
+                return fail(out, "update_verify_failed", "APK file SHA-256 hash check failed.");
             }
 
             PackageManager pm = context.getPackageManager();
@@ -65,7 +65,7 @@ final class UpdateApkValidator {
             PackageInfo installed = pm.getPackageInfo(context.getPackageName(), flags);
             PackageInfo archive = pm.getPackageArchiveInfo(file.getAbsolutePath(), flags);
             if (archive == null) {
-                return fail(out, "update_verify_failed", "无法解析 APK 包体，文件可能已损坏。");
+                return fail(out, "update_verify_failed", "Could not parse the APK package; the file may be corrupt.");
             }
 
             long installedCode = getLongVersionCode(installed);
@@ -76,10 +76,10 @@ final class UpdateApkValidator {
             out.put("installed_version_code", installedCode);
 
             if (!context.getPackageName().equals(archive.packageName)) {
-                return fail(out, "update_verify_failed", "APK 包名与当前应用不一致，已拒绝安装。");
+                return fail(out, "update_verify_failed", "APK package name does not match the current app. Install refused.");
             }
             if (candidateCode <= installedCode) {
-                return fail(out, "update_verify_failed", "候选 APK 版本号未高于当前已安装版本，禁止降级或重复覆盖。");
+                return fail(out, "update_verify_failed", "Candidate APK version is not higher than the installed version; downgrade or reinstall is not allowed.");
             }
 
             // Verify APK signing certificate matches the installed app certificate
@@ -89,7 +89,7 @@ final class UpdateApkValidator {
             out.put("installed_cert_digests", new JSONArray(installedCerts));
             out.put("candidate_cert_digests", new JSONArray(candidateCerts));
             if (!matchesSigningLineage(installedCerts, candidateCerts, archive)) {
-                return fail(out, "update_signature_invalid", "APK 签名证书与当前已安装版本不一致，无法同签名覆盖升级。");
+                return fail(out, "update_signature_invalid", "APK signing certificate differs from the installed version; cannot upgrade with the same signature.");
             }
 
             // Verify APK contains native libraries matching at least one supported device ABI.
@@ -102,7 +102,7 @@ final class UpdateApkValidator {
             boolean abiMatch = apkAbis.stream().anyMatch(abi ->
                 (!usesX86 || abi.startsWith("x86")) && allowedAbis.contains(abi));
             if (!abiMatch) {
-                return fail(out, "update_verify_failed", "APK 原生架构与当前设备 CPU ABI 不匹配。");
+                return fail(out, "update_verify_failed", "APK native architecture does not match this device CPU ABI.");
             }
 
             out.put("ok", true);
@@ -110,7 +110,7 @@ final class UpdateApkValidator {
             out.put("abi_compatible", true);
             return out;
         } catch (Exception e) {
-            return fail(out, "update_verify_failed", "APK 校验失败：" + e.getMessage());
+            return fail(out, "update_verify_failed", "APK verification failed: " + e.getMessage());
         }
     }
 
@@ -122,7 +122,7 @@ final class UpdateApkValidator {
         };
         try {
             if (apkPath == null || apkPath.trim().isEmpty()) {
-                finish.accept(fail(new JSONObject(), "update_verify_failed", "未指定 APK 文件路径。"));
+                finish.accept(fail(new JSONObject(), "update_verify_failed", "No APK file path specified."));
                 return;
             }
             File src = new File(apkPath);
@@ -132,7 +132,7 @@ final class UpdateApkValidator {
             if (parent == null || !updatesDir.equals(parent.getCanonicalFile()) ||
                     !new File(updatesDir, src.getName()).equals(verified) ||
                     !verified.getName().endsWith(".apk")) {
-                finish.accept(fail(new JSONObject(), "update_verify_failed", "仅允许安装位于受控更新目录中的已校验 APK。"));
+                finish.accept(fail(new JSONObject(), "update_verify_failed", "Only verified APKs in the controlled update directory may be installed."));
                 return;
             }
             JSONObject check = validateApk(context, verified.getPath(), expectedSha256);
@@ -147,11 +147,11 @@ final class UpdateApkValidator {
             main.post(() -> {
                 Activity foreground = activity != null ? activity.get() : null;
                 if (foreground == null || foreground.isFinishing() || foreground.isDestroyed()) {
-                    finish.accept(fail(check, "update_verify_failed", "请返回伴侣界面，再确认安装更新。"));
+                    finish.accept(fail(check, "update_verify_failed", "Return to the companion screen, then confirm the update install."));
                     return;
                 }
                 if (!isProcessForeground(context)) {
-                    finish.accept(fail(check, "update_verify_failed", "请先将伴侣切换至前台，再确认安装更新。"));
+                    finish.accept(fail(check, "update_verify_failed", "Bring the companion to the foreground first, then confirm the update install."));
                     return;
                 }
                 try {
@@ -159,11 +159,11 @@ final class UpdateApkValidator {
                     check.put("installer_launched", true);
                     finish.accept(check);
                 } catch (Exception e) {
-                    finish.accept(fail(check, "update_verify_failed", "无法拉起 Android 系统安装确认界面：" + e.getMessage()));
+                    finish.accept(fail(check, "update_verify_failed", "Could not open the Android system install confirmation: " + e.getMessage()));
                 }
             });
         } catch (Exception e) {
-            finish.accept(fail(new JSONObject(), "update_verify_failed", "无法准备 Android 更新：" + e.getMessage()));
+            finish.accept(fail(new JSONObject(), "update_verify_failed", "Could not prepare the Android update: " + e.getMessage()));
         }
     }
 

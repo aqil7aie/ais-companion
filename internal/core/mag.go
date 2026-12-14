@@ -118,21 +118,21 @@ func mapUpstreamError(err error) error {
 		return &UpstreamError{
 			Cause:   ErrTransientPermissionDenied,
 			Code:    "transient_permission_403",
-			Message: "上游返回瞬态权限拒绝（403/RPC 7），将在未输出内容前执行有限同账户重试。",
+			Message: "The upstream returned a transient permission denial (403/RPC 7). A limited same-account retry will run before any content is output.",
 		}
 	}
 	if aistudio.CompanionIsModelPermissionError(err) {
 		return &UpstreamError{
 			Cause:   ErrModelPermissionDenied,
 			Code:    "model_permission_denied",
-			Message: "当前账户无权访问所选模型（PERMISSION_DENIED），该模型暂不可用，不影响账户其他模型。",
+			Message: "This account has no access to the selected model (PERMISSION_DENIED), so the model is unavailable for now. Other models on the account are unaffected.",
 		}
 	}
 	if aistudio.CompanionIsWAARuntimeError(err) {
 		return &UpstreamError{
 			Cause:   ErrUpstreamRuntime,
 			Code:    "upstream_waa_runtime",
-			Message: "上游运行时会话状态已过期，正在尝试恢复运行时。",
+			Message: "The upstream runtime session has expired. Attempting to restore the runtime.",
 		}
 	}
 	if aistudio.CompanionIsQuotaError(err) {
@@ -162,7 +162,7 @@ func mapUpstreamError(err error) error {
 		return &UpstreamError{
 			Cause:   ErrProxyConnect,
 			Code:    "proxy_connect_error",
-			Message: "无法通过当前代理连接 Google AI Studio，请检查代理地址、端口及认证设置。",
+			Message: "Cannot connect to Google AI Studio through the current proxy. Please check the proxy address, port, and authentication settings.",
 		}
 	}
 	if aistudio.CompanionIsStreamInterrupted(err) {
@@ -187,7 +187,7 @@ func mapUpstreamError(err error) error {
 		return &UpstreamError{
 			Cause:   ErrTransientServer,
 			Code:    detail,
-			Message: "Google AI Studio 上游服务暂时异常，请稍后重试。",
+			Message: "The Google AI Studio upstream service is temporarily unavailable. Please try again later.",
 		}
 	}
 	if aistudio.CompanionIsNetworkError(err) {

@@ -315,7 +315,7 @@ func TestProxyConnection(ctx context.Context, cfg ProxyConfig) ProxyCheckResult 
 		return ProxyCheckResult{
 			OK:        false,
 			ErrorCode: "proxy_config_error",
-			Message:   "代理配置格式无效，请检查协议类型、主机地址与端口（1-65535）。",
+			Message:   "Invalid proxy configuration format. Please check the protocol type, host address, and port (1-65535).",
 		}
 	}
 	resolved, err := ResolveProxyConfig(cfg)
@@ -323,7 +323,7 @@ func TestProxyConnection(ctx context.Context, cfg ProxyConfig) ProxyCheckResult 
 		return ProxyCheckResult{
 			OK:        false,
 			ErrorCode: "proxy_config_error",
-			Message:   "代理配置解析失败，请检查代理设置。",
+			Message:   "Failed to parse the proxy configuration. Please check the proxy settings.",
 		}
 	}
 	if resolved == "" {
@@ -331,7 +331,7 @@ func TestProxyConnection(ctx context.Context, cfg ProxyConfig) ProxyCheckResult 
 			OK:            true,
 			EffectiveMode: "direct",
 			LatencyMs:     time.Since(start).Milliseconds(),
-			Message:       "当前为直连模式（不使用应用层代理）。",
+			Message:       "Direct connection mode (no application-layer proxy).",
 		}
 	}
 	u, err := url.Parse(resolved)
@@ -339,7 +339,7 @@ func TestProxyConnection(ctx context.Context, cfg ProxyConfig) ProxyCheckResult 
 		return ProxyCheckResult{
 			OK:        false,
 			ErrorCode: "proxy_config_error",
-			Message:   "代理地址格式无效。",
+			Message:   "Invalid proxy address format.",
 		}
 	}
 	port := u.Port()
@@ -367,7 +367,7 @@ func TestProxyConnection(ctx context.Context, cfg ProxyConfig) ProxyCheckResult 
 			RedactedEndpoint: redacted,
 			LatencyMs:        time.Since(start).Milliseconds(),
 			ErrorCode:        "proxy_connect_error",
-			Message:          "无法连接到代理服务器，请确认代理已启动且地址端口正确。",
+			Message:          "Cannot connect to the proxy server. Please make sure the proxy is running and the address and port are correct.",
 		}
 	}
 	defer conn.Close()
@@ -381,9 +381,9 @@ func TestProxyConnection(ctx context.Context, cfg ProxyConfig) ProxyCheckResult 
 	case "socks5":
 		if err := probeSOCKS5Handshake(conn, u.User); err != nil {
 			code := "proxy_connect_error"
-			msg := "SOCKS5 代理握手失败，请确认目标端口为 SOCKS5 服务。"
+			msg := "SOCKS5 proxy handshake failed. Please make sure the target port is a SOCKS5 service."
 			if errors.Is(err, errProxyAuthFailed) {
-				msg = "SOCKS5 代理认证失败，请检查用户名与密码。"
+				msg = "SOCKS5 proxy authentication failed. Please check the username and password."
 			}
 			return ProxyCheckResult{
 				OK:               false,
@@ -403,14 +403,14 @@ func TestProxyConnection(ctx context.Context, cfg ProxyConfig) ProxyCheckResult 
 				RedactedEndpoint: redacted,
 				LatencyMs:        time.Since(start).Milliseconds(),
 				ErrorCode:        "proxy_connect_error",
-				Message:          "HTTPS 代理 TLS 握手失败，请确认协议类型（普通代理通常为 HTTP 而非 HTTPS）。",
+				Message:          "HTTPS proxy TLS handshake failed. Please check the protocol type (regular proxies are usually HTTP, not HTTPS).",
 			}
 		}
 	}
 
-	message := "代理服务器连接正常。"
+	message := "Proxy server connection is OK."
 	if u.Scheme == "http" || u.Scheme == "https" {
-		message = "代理端口可连接。此检查未验证 HTTP 代理转发。"
+		message = "The proxy port is reachable. This check did not verify HTTP proxy forwarding."
 	}
 	return ProxyCheckResult{
 		OK:               true,

@@ -217,7 +217,7 @@ public final class ManagedAccountVault {
                 saveCredentialLocked(app, newId, plain);
                 AccountRecord rec = new AccountRecord();
                 rec.id = newId;
-                rec.displayName = "默认账户";
+                rec.displayName = "Default account";
                 rec.createdAtMs = System.currentTimeMillis();
                 rec.state = "saved";
                 rec.active = true;
@@ -298,7 +298,7 @@ public final class ManagedAccountVault {
             AccountRecord rec = new AccountRecord();
             rec.id = id;
             rec.displayName = (displayName == null || displayName.trim().isEmpty())
-                ? ("账户 " + (list.size() + 1)) : displayName.trim();
+                ? ("Account " + (list.size() + 1)) : displayName.trim();
             rec.createdAtMs = System.currentTimeMillis();
             rec.state = "saved";
             rec.deviceBound = deviceBound;
@@ -425,7 +425,7 @@ public final class ManagedAccountVault {
         if (active != null) {
             updateCredentials(app, active.id, input, active.deviceBound);
         } else {
-            addAccount(app, "默认账户", input, false, true);
+            addAccount(app, "Default account", input, false, true);
         }
     }
 
@@ -489,7 +489,7 @@ public final class ManagedAccountVault {
                 }
             }
         } catch (Exception e) {
-            if (requireValid) throw new IllegalStateException("无法读取账户索引，已保留现有账户数据。", e);
+            if (requireValid) throw new IllegalStateException("Could not read the account index; existing account data was kept.", e);
             activeIdOut[0] = "";
             return new ArrayList<>();
         }

@@ -22,23 +22,23 @@ import (
 
 var (
 	// ErrInvalidArgument 表示请求参数在发送前已确定无效
-	ErrInvalidArgument = errors.New("AI Studio 请求参数无效")
+	ErrInvalidArgument = errors.New("Invalid AI Studio request parameters")
 	// ErrModelNotFound 表示实时目录中不存在请求模型
-	ErrModelNotFound = errors.New("AI Studio 实时目录中没有请求模型")
+	ErrModelNotFound = errors.New("The requested model is not in the live AI Studio catalog")
 	// ErrNoEligibleAccount 表示没有账户具备请求所需能力
-	ErrNoEligibleAccount = errors.New("没有符合条件的 AI Studio 账户")
+	ErrNoEligibleAccount = errors.New("No eligible AI Studio account")
 	// errNoAccounts 表示账户池中没有任何账户
-	errNoAccounts = fmt.Errorf("%w：在管理页面账户页添加账户", ErrNoEligibleAccount)
+	errNoAccounts = fmt.Errorf("%w: add an account on the Accounts page in the admin UI", ErrNoEligibleAccount)
 	// ErrAccountNotFound 表示稳定账户 ID 不存在
-	ErrAccountNotFound = errors.New("账户不存在")
+	ErrAccountNotFound = errors.New("Account does not exist")
 	// ErrAccountExists 表示同一邮箱的账户目录已存在
-	ErrAccountExists = errors.New("账户已存在")
+	ErrAccountExists = errors.New("Account already exists")
 	// ErrAccountLeased 表示账户当前存在进程内或跨进程租约
-	ErrAccountLeased = errors.New("账户正在使用")
+	ErrAccountLeased = errors.New("Account is in use")
 	// ErrAccountCoolingDown 表示租约账户在请求发出前进入冷却
-	ErrAccountCoolingDown = errors.New("账户已进入冷却")
+	ErrAccountCoolingDown = errors.New("Account is in cooldown")
 	// ErrResourceNotFound 表示资源没有创建账户映射
-	ErrResourceNotFound = errors.New("资源账户映射不存在")
+	ErrResourceNotFound = errors.New("Resource-account mapping does not exist")
 )
 
 func cloneRaw(raw json.RawMessage) json.RawMessage {
@@ -73,12 +73,12 @@ func (e *RPCError) accessDenial() *AccessDenial {
 // Error 返回结构化上游错误
 func (e *RPCError) Error() string {
 	if denial := e.accessDenial(); denial != nil {
-		return fmt.Sprintf("AI Studio %s 返回 HTTP %d、协议错误码 %d: %s（%v）", e.Method, e.StatusCode, e.Code, e.Message, denial)
+		return fmt.Sprintf("AI Studio %s returned HTTP %d, protocol error code %d: %s (%v)", e.Method, e.StatusCode, e.Code, e.Message, denial)
 	}
 	if e.Code != 0 {
-		return fmt.Sprintf("AI Studio %s 返回 HTTP %d、协议错误码 %d: %s", e.Method, e.StatusCode, e.Code, e.Message)
+		return fmt.Sprintf("AI Studio %s returned HTTP %d, protocol error code %d: %s", e.Method, e.StatusCode, e.Code, e.Message)
 	}
-	return fmt.Sprintf("AI Studio %s 返回 HTTP %d: %s", e.Method, e.StatusCode, e.Message)
+	return fmt.Sprintf("AI Studio %s returned HTTP %d: %s", e.Method, e.StatusCode, e.Message)
 }
 
 // StatusError 以 gRPC 状态名代替 HTTP 状态码写出 401 或 403 的上游方法、协议错误码与原因
@@ -88,9 +88,9 @@ func (e *RPCError) StatusError() string {
 		status = "UNAUTHENTICATED"
 	}
 	if e.Code != 0 {
-		return fmt.Sprintf("AI Studio %s 返回 %s、协议错误码 %d: %s", e.Method, status, e.Code, e.Message)
+		return fmt.Sprintf("AI Studio %s returned %s, protocol error code %d: %s", e.Method, status, e.Code, e.Message)
 	}
-	return fmt.Sprintf("AI Studio %s 返回 %s: %s", e.Method, status, e.Message)
+	return fmt.Sprintf("AI Studio %s returned %s: %s", e.Method, status, e.Message)
 }
 
 // Unwrap 把官网会跳转拒绝页的错误映射为对应的 AccessDenial
@@ -273,33 +273,33 @@ type AbnormalFinishError struct {
 // Error 返回上游异常结束生成的原因
 func (e *AbnormalFinishError) Error() string {
 	if e.Message != "" {
-		return fmt.Sprintf("AI Studio 异常结束生成且没有输出: %s: %s", strings.ToUpper(e.Reason), e.Message)
+		return fmt.Sprintf("AI Studio ended generation abnormally with no output: %s: %s", strings.ToUpper(e.Reason), e.Message)
 	}
-	return fmt.Sprintf("AI Studio 异常结束生成且没有输出: %s", strings.ToUpper(e.Reason))
+	return fmt.Sprintf("AI Studio ended generation abnormally with no output: %s", strings.ToUpper(e.Reason))
 }
 
 // Error 返回上游结束生成的内容策略原因
 func (e *ContentPolicyError) Error() string {
 	if e.Message != "" {
-		return fmt.Sprintf("AI Studio 因内容策略结束生成: %s: %s", strings.ToUpper(e.Reason), e.Message)
+		return fmt.Sprintf("AI Studio ended generation due to content policy: %s: %s", strings.ToUpper(e.Reason), e.Message)
 	}
-	return fmt.Sprintf("AI Studio 因内容策略结束生成: %s", strings.ToUpper(e.Reason))
+	return fmt.Sprintf("AI Studio ended generation due to content policy: %s", strings.ToUpper(e.Reason))
 }
 
 // Error 返回协议证据错误
 func (e *ProtocolEvidenceError) Error() string {
 	if e.Method == "" {
-		return fmt.Sprintf("协议位置 %s: %s", e.Path, e.Detail)
+		return fmt.Sprintf("protocol position %s: %s", e.Path, e.Detail)
 	}
-	return fmt.Sprintf("AI Studio %s 协议位置 %s: %s", e.Method, e.Path, e.Detail)
+	return fmt.Sprintf("AI Studio %s protocol position %s: %s", e.Method, e.Path, e.Detail)
 }
 
 // Error 返回上游输入拒绝原因
 func (e *PromptFeedbackError) Error() string {
 	if e.Message != "" {
-		return fmt.Sprintf("AI Studio 拒绝当前输入: %s: %s", e.Reason, e.Message)
+		return fmt.Sprintf("AI Studio rejected the current input: %s: %s", e.Reason, e.Message)
 	}
-	return fmt.Sprintf("AI Studio 拒绝当前输入: %s", e.Reason)
+	return fmt.Sprintf("AI Studio rejected the current input: %s", e.Reason)
 }
 
 // Unwrap 将输入拒绝映射为无效请求
@@ -308,7 +308,7 @@ func (e *PromptFeedbackError) Unwrap() error {
 }
 
 // errMissingFinishFrame 表示上游生成流在完成帧之前正常结束
-var errMissingFinishFrame = errors.New("流结束前没有完成帧")
+var errMissingFinishFrame = errors.New("No finish frame before end of stream")
 
 // StreamInterruptedError 表示上游生成流在完成帧之前中断或结束
 type StreamInterruptedError struct {
@@ -319,7 +319,7 @@ type StreamInterruptedError struct {
 
 // Error 返回中断前已接收的帧数与读取错误
 func (e *StreamInterruptedError) Error() string {
-	return fmt.Sprintf("AI Studio %s 上游流中断（已接收 %d 帧）: %v", e.Method, e.Frames, e.Err)
+	return fmt.Sprintf("AI Studio %s upstream stream interrupted (%d frames received): %v", e.Method, e.Frames, e.Err)
 }
 
 // Unwrap 返回读取错误
@@ -462,7 +462,7 @@ func decodeJSONValue(raw []byte) (json.RawMessage, error) {
 	var extra json.RawMessage
 	if err := decoder.Decode(&extra); err != io.EOF {
 		if err == nil {
-			return nil, fmt.Errorf("JSON+protobuf 包含多个根值")
+			return nil, fmt.Errorf("JSON+protobuf contains multiple root values")
 		}
 		return nil, err
 	}
@@ -497,7 +497,7 @@ func decodeGenerateItems(source io.Reader, consume func(json.RawMessage) error) 
 }
 
 // errFrameReplay 表示单遍切分不接受当前输入，需要按标准解码重放
-var errFrameReplay = errors.New("按标准解码重放")
+var errFrameReplay = errors.New("replay with standard decoding")
 
 // failedReader 每次读取都返回 err，重放读到原流结束或出错的位置时再次给出同一结果
 type failedReader struct{ err error }
@@ -734,17 +734,17 @@ func decodeGenerateItemsStandard(source io.Reader, reader *streamReadRecorder, s
 		return fail("$", err)
 	}
 	if delimiter, ok := rootStart.(json.Delim); !ok || delimiter != '[' {
-		return &ProtocolEvidenceError{Method: "GenerateContent", Path: "$", Detail: "根值不是数组"}
+		return &ProtocolEvidenceError{Method: "GenerateContent", Path: "$", Detail: "root value is not an array"}
 	}
 	if !decoder.More() {
-		return reader.failure("GenerateContent", index, &ProtocolEvidenceError{Method: "GenerateContent", Path: "$", Detail: "根数组缺少 field 1"})
+		return reader.failure("GenerateContent", index, &ProtocolEvidenceError{Method: "GenerateContent", Path: "$", Detail: "root array is missing field 1"})
 	}
 	fieldStart, err := decoder.Token()
 	if err != nil {
 		return fail("$[0]", err)
 	}
 	if delimiter, ok := fieldStart.(json.Delim); !ok || delimiter != '[' {
-		return &ProtocolEvidenceError{Method: "GenerateContent", Path: "$[0]", Detail: "field 1 不是 repeated 数组"}
+		return &ProtocolEvidenceError{Method: "GenerateContent", Path: "$[0]", Detail: "field 1 is not a repeated array"}
 	}
 	for decoder.More() {
 		var raw json.RawMessage
@@ -762,7 +762,7 @@ func decodeGenerateItemsStandard(source io.Reader, reader *streamReadRecorder, s
 		if err != nil {
 			return fail("$[0]", err)
 		}
-		return &ProtocolEvidenceError{Method: "GenerateContent", Path: "$[0]", Detail: "field 1 没有正常结束"}
+		return &ProtocolEvidenceError{Method: "GenerateContent", Path: "$[0]", Detail: "field 1 did not terminate normally"}
 	}
 	fieldIndex := 1
 	for decoder.More() {
@@ -781,12 +781,12 @@ func decodeGenerateItemsStandard(source io.Reader, reader *streamReadRecorder, s
 		if err != nil {
 			return fail("$", err)
 		}
-		return &ProtocolEvidenceError{Method: "GenerateContent", Path: "$", Detail: "根数组没有正常结束"}
+		return &ProtocolEvidenceError{Method: "GenerateContent", Path: "$", Detail: "root array did not terminate normally"}
 	}
 	var extra json.RawMessage
 	if err := decoder.Decode(&extra); err != io.EOF {
 		if err == nil {
-			return &ProtocolEvidenceError{Method: "GenerateContent", Path: "$", Detail: "响应后存在第二个根值", Raw: extra}
+			return &ProtocolEvidenceError{Method: "GenerateContent", Path: "$", Detail: "a second root value follows the response", Raw: extra}
 		}
 		return fail("$", err)
 	}
@@ -797,7 +797,7 @@ func decodeGenerateItemsStandard(source io.Reader, reader *streamReadRecorder, s
 func trailerError(method string, raw json.RawMessage) error {
 	status, err := rawArray(raw, "$[1]", raw)
 	if err != nil || len(status) == 0 {
-		return &ProtocolEvidenceError{Method: method, Path: "$[1]", Detail: "流尾状态无效", Raw: cloneRaw(raw)}
+		return &ProtocolEvidenceError{Method: method, Path: "$[1]", Detail: "invalid stream-tail status", Raw: cloneRaw(raw)}
 	}
 	code, err := rawInt64(status[0], "$[1][0]", raw)
 	if err != nil {
@@ -816,7 +816,7 @@ func trailerError(method string, raw json.RawMessage) error {
 func rawArray(raw json.RawMessage, path string, evidence json.RawMessage) ([]json.RawMessage, error) {
 	var values []json.RawMessage
 	if err := json.Unmarshal(raw, &values); err != nil {
-		return nil, &ProtocolEvidenceError{Path: path, Detail: "期望数组", Raw: cloneEvidence(raw, evidence)}
+		return nil, &ProtocolEvidenceError{Path: path, Detail: "expected an array", Raw: cloneEvidence(raw, evidence)}
 	}
 	return values, nil
 }
@@ -824,7 +824,7 @@ func rawArray(raw json.RawMessage, path string, evidence json.RawMessage) ([]jso
 func rawString(raw json.RawMessage, path string, evidence json.RawMessage) (string, error) {
 	var value string
 	if err := json.Unmarshal(raw, &value); err != nil {
-		return "", &ProtocolEvidenceError{Path: path, Detail: "期望字符串", Raw: cloneEvidence(raw, evidence)}
+		return "", &ProtocolEvidenceError{Path: path, Detail: "expected a string", Raw: cloneEvidence(raw, evidence)}
 	}
 	return value, nil
 }
@@ -836,7 +836,7 @@ func splitArray(raw json.RawMessage, path string, evidence json.RawMessage, valu
 		return nil, nil
 	}
 	if len(trimmed) == 0 || trimmed[0] != '[' {
-		return nil, &ProtocolEvidenceError{Path: path, Detail: "期望数组", Raw: cloneEvidence(raw, evidence)}
+		return nil, &ProtocolEvidenceError{Path: path, Detail: "expected an array", Raw: cloneEvidence(raw, evidence)}
 	}
 	depth, start := 0, 1
 	for position := 1; position < len(trimmed); position++ {
@@ -844,7 +844,7 @@ func splitArray(raw json.RawMessage, path string, evidence json.RawMessage, valu
 		case '"':
 			closing, ok := stringEnd(trimmed, position+1)
 			if !ok {
-				return nil, &ProtocolEvidenceError{Path: path, Detail: "期望数组", Raw: cloneEvidence(raw, evidence)}
+				return nil, &ProtocolEvidenceError{Path: path, Detail: "expected an array", Raw: cloneEvidence(raw, evidence)}
 			}
 			position = closing
 		case '[', '{':
@@ -866,7 +866,7 @@ func splitArray(raw json.RawMessage, path string, evidence json.RawMessage, valu
 			}
 		}
 	}
-	return nil, &ProtocolEvidenceError{Path: path, Detail: "期望数组", Raw: cloneEvidence(raw, evidence)}
+	return nil, &ProtocolEvidenceError{Path: path, Detail: "expected an array", Raw: cloneEvidence(raw, evidence)}
 }
 
 // canonicalInt64 解析不带符号以外修饰、没有前导零、不超过 18 位的 JSON 整数字面量，其余写法返回 false
@@ -897,11 +897,11 @@ func rawInt64(raw json.RawMessage, path string, evidence json.RawMessage) (int64
 	}
 	var number json.Number
 	if err := json.Unmarshal(raw, &number); err != nil {
-		return 0, &ProtocolEvidenceError{Path: path, Detail: "期望整数", Raw: cloneEvidence(raw, evidence)}
+		return 0, &ProtocolEvidenceError{Path: path, Detail: "expected an integer", Raw: cloneEvidence(raw, evidence)}
 	}
 	value, err := strconv.ParseInt(number.String(), 10, 64)
 	if err != nil {
-		return 0, &ProtocolEvidenceError{Path: path, Detail: "期望整数", Raw: cloneEvidence(raw, evidence)}
+		return 0, &ProtocolEvidenceError{Path: path, Detail: "expected an integer", Raw: cloneEvidence(raw, evidence)}
 	}
 	return value, nil
 }
@@ -909,11 +909,11 @@ func rawInt64(raw json.RawMessage, path string, evidence json.RawMessage) (int64
 func rawFloat64(raw json.RawMessage, path string, evidence json.RawMessage) (float64, error) {
 	var number json.Number
 	if err := json.Unmarshal(raw, &number); err != nil {
-		return 0, &ProtocolEvidenceError{Path: path, Detail: "期望数字", Raw: cloneEvidence(raw, evidence)}
+		return 0, &ProtocolEvidenceError{Path: path, Detail: "expected a number", Raw: cloneEvidence(raw, evidence)}
 	}
 	value, err := strconv.ParseFloat(number.String(), 64)
 	if err != nil {
-		return 0, &ProtocolEvidenceError{Path: path, Detail: "期望数字", Raw: cloneEvidence(raw, evidence)}
+		return 0, &ProtocolEvidenceError{Path: path, Detail: "expected a number", Raw: cloneEvidence(raw, evidence)}
 	}
 	return value, nil
 }
@@ -927,7 +927,7 @@ func rawBool(raw json.RawMessage, path string, evidence json.RawMessage) (bool, 
 	}
 	var value bool
 	if err := json.Unmarshal(raw, &value); err != nil {
-		return false, &ProtocolEvidenceError{Path: path, Detail: "期望布尔值", Raw: cloneEvidence(raw, evidence)}
+		return false, &ProtocolEvidenceError{Path: path, Detail: "expected a boolean", Raw: cloneEvidence(raw, evidence)}
 	}
 	return value, nil
 }
@@ -985,7 +985,7 @@ func (d *FrameDecoder) Decode(raw json.RawMessage) ([]Event, error) {
 	if !json.Valid(raw) {
 		d.frames++
 		d.lastFrame = raw
-		return nil, withMethod(&ProtocolEvidenceError{Path: "$[0][]", Detail: "期望数组", Raw: cloneEvidence(raw, raw)}, "GenerateContent")
+		return nil, withMethod(&ProtocolEvidenceError{Path: "$[0][]", Detail: "expected an array", Raw: cloneEvidence(raw, raw)}, "GenerateContent")
 	}
 	return d.decodeValid(raw)
 }
@@ -1001,7 +1001,7 @@ func (d *FrameDecoder) decodeValid(raw json.RawMessage) ([]Event, error) {
 		return nil, withMethod(err, "GenerateContent")
 	}
 	if len(frame) == 0 {
-		return nil, d.protocolError("$[0][]", "空流帧", raw)
+		return nil, d.protocolError("$[0][]", "empty stream frame", raw)
 	}
 	if isJSONNull(frame[0]) {
 		if feedbackRaw := rawAt(frame, 1); !isJSONNull(feedbackRaw) {
@@ -1036,7 +1036,7 @@ func (d *FrameDecoder) decodeValid(raw json.RawMessage) ([]Event, error) {
 		return nil, withMethod(err, "GenerateContent")
 	}
 	if len(candidates) != 1 {
-		return nil, d.protocolError("$[0][][0]", "候选数量不是现场确认的 1", raw)
+		return nil, d.protocolError("$[0][][0]", "candidate count is not the confirmed value 1", raw)
 	}
 	candidate, err := splitArray(candidates[0], "$[0][][0][0]", raw, candidateFields[:0])
 	if err != nil {
@@ -1259,7 +1259,7 @@ func decodeFinishReason(code int64) string {
 // End 校验流已经出现正常完成帧
 func (d *FrameDecoder) End() error {
 	if d.continuationRequired && d.continuation == "" {
-		return d.protocolError("$[0][][0][0][8]", "上游要求续写但响应没有续写 token", d.lastFrame)
+		return d.protocolError("$[0][][0][0][8]", "upstream requested continuation but the response has no continuation token", d.lastFrame)
 	}
 	if d.finished {
 		return nil
@@ -1283,7 +1283,7 @@ func (d *FrameDecoder) decodeContent(events []Event, raw json.RawMessage, eviden
 		return nil, withMethod(err, "GenerateContent")
 	}
 	if role != "model" {
-		return nil, d.protocolError("$[0][][0][0][0][1]", "响应角色不是 model", rawAt(content, 1))
+		return nil, d.protocolError("$[0][][0][0][0][1]", "response role is not model", rawAt(content, 1))
 	}
 	partsRaw := rawAt(content, 0)
 	if isJSONNull(partsRaw) {
@@ -1559,7 +1559,7 @@ func decodeModalityTokenCounts(raw json.RawMessage, path string, evidence json.R
 		}
 		name, ok := modalityNames[code]
 		if !ok {
-			return nil, &ProtocolEvidenceError{Path: fmt.Sprintf("%s[%d][0]", path, index), Detail: fmt.Sprintf("未识别的 modality %d", code), Raw: evidence}
+			return nil, &ProtocolEvidenceError{Path: fmt.Sprintf("%s[%d][0]", path, index), Detail: fmt.Sprintf("unrecognized modality %d", code), Raw: evidence}
 		}
 		counts = append(counts, ModalityTokenCount{Modality: name, TokenCount: count})
 	}
@@ -1599,7 +1599,7 @@ func decodeInlineMedia(raw json.RawMessage, path string, evidence json.RawMessag
 		return Blob{}, withMethod(err, "GenerateContent")
 	}
 	if len(values) < 2 {
-		return Blob{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "inline media 字段不足", Raw: raw}
+		return Blob{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "inline media has too few fields", Raw: raw}
 	}
 	mime, err := rawString(values[0], path+"[0]", raw)
 	if err != nil {
@@ -1611,7 +1611,7 @@ func decodeInlineMedia(raw json.RawMessage, path string, evidence json.RawMessag
 	}
 	data, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil {
-		return Blob{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path + "[1]", Detail: "inline media 不是有效 Base64", Raw: raw}
+		return Blob{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path + "[1]", Detail: "inline media is not valid Base64", Raw: raw}
 	}
 	return Blob{MIME: mime, Data: data}, nil
 }
@@ -1731,7 +1731,7 @@ func urlContextGrounding(step *ServerToolStep, path string, evidence json.RawMes
 		} `json:"url_metadata"`
 	}
 	if err := json.Unmarshal(step.Data, &data); err != nil {
-		return nil, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "URL context 结果不是 url_metadata 对象", Raw: evidence}
+		return nil, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "URL context result is not a url_metadata object", Raw: evidence}
 	}
 	grounding := &GroundingMetadata{}
 	for _, item := range data.URLMetadata {
@@ -1760,7 +1760,7 @@ func decodeServerToolStep(raw json.RawMessage, path string, evidence json.RawMes
 		}
 	}
 	if !known {
-		return nil, &ProtocolEvidenceError{Method: "GenerateContent", Path: path + "[0]", Detail: fmt.Sprintf("未识别的服务端工具类型 %d", code), Raw: cloneRaw(evidence)}
+		return nil, &ProtocolEvidenceError{Method: "GenerateContent", Path: path + "[0]", Detail: fmt.Sprintf("unrecognized server tool type %d", code), Raw: cloneRaw(evidence)}
 	}
 	if value := rawAt(fields, 1); !isJSONNull(value) {
 		if step.Name, err = rawString(value, path+"[1]", evidence); err != nil {
@@ -1865,7 +1865,7 @@ func decodeExecutableCode(raw json.RawMessage, path string, evidence json.RawMes
 		return ExecutableCode{}, withMethod(err, "GenerateContent")
 	}
 	if len(values) < 2 {
-		return ExecutableCode{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "executable code 字段不足", Raw: raw}
+		return ExecutableCode{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "executable code has too few fields", Raw: raw}
 	}
 	languageCode, err := rawInt64(values[0], path+"[0]", evidence)
 	if err != nil {
@@ -1873,7 +1873,7 @@ func decodeExecutableCode(raw json.RawMessage, path string, evidence json.RawMes
 	}
 	language, ok := map[int64]string{0: "LANGUAGE_UNSPECIFIED", 1: "PYTHON"}[languageCode]
 	if !ok {
-		return ExecutableCode{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path + "[0]", Detail: fmt.Sprintf("未识别的 executable code language %d", languageCode), Raw: raw}
+		return ExecutableCode{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path + "[0]", Detail: fmt.Sprintf("unrecognized executable code language %d", languageCode), Raw: raw}
 	}
 	code, err := rawString(values[1], path+"[1]", evidence)
 	if err != nil {
@@ -1888,7 +1888,7 @@ func decodeCodeExecutionResult(raw json.RawMessage, path string, evidence json.R
 		return CodeExecutionResult{}, withMethod(err, "GenerateContent")
 	}
 	if len(values) == 0 {
-		return CodeExecutionResult{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "code execution result 字段不足", Raw: raw}
+		return CodeExecutionResult{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "code execution result has too few fields", Raw: raw}
 	}
 	outcomeCode, err := rawInt64(values[0], path+"[0]", evidence)
 	if err != nil {
@@ -1901,7 +1901,7 @@ func decodeCodeExecutionResult(raw json.RawMessage, path string, evidence json.R
 		3: "OUTCOME_DEADLINE_EXCEEDED",
 	}[outcomeCode]
 	if !ok {
-		return CodeExecutionResult{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path + "[0]", Detail: fmt.Sprintf("未识别的 code execution outcome %d", outcomeCode), Raw: raw}
+		return CodeExecutionResult{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path + "[0]", Detail: fmt.Sprintf("unrecognized code execution outcome %d", outcomeCode), Raw: raw}
 	}
 	result := CodeExecutionResult{Outcome: outcome}
 	if valueRaw := rawAt(values, 1); !isJSONNull(valueRaw) {
@@ -2028,13 +2028,13 @@ func decodeGroundingChunk(raw json.RawMessage, path string, evidence json.RawMes
 	for index := 0; index < 3; index++ {
 		if !isJSONNull(rawAt(values, index)) {
 			if variant >= 0 {
-				return GroundingChunk{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "grounding chunk 同时设置多个来源", Raw: raw}
+				return GroundingChunk{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "grounding chunk sets multiple sources at once", Raw: raw}
 			}
 			variant = index
 		}
 	}
 	if variant < 0 {
-		return GroundingChunk{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "grounding chunk 缺少来源", Raw: raw}
+		return GroundingChunk{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "grounding chunk is missing a source", Raw: raw}
 	}
 	fields, err := rawArray(values[variant], fmt.Sprintf("%s[%d]", path, variant), evidence)
 	if err != nil {
@@ -2139,7 +2139,7 @@ func decodeGroundingSegment(raw json.RawMessage, path string, evidence json.RawM
 
 func validateFunctionCall(call *FunctionCall) error {
 	if call.Name == "" {
-		return fmt.Errorf("function call 缺少名称")
+		return fmt.Errorf("function call is missing a name")
 	}
 	return nil
 }
@@ -2150,7 +2150,7 @@ func decodeFunctionCall(raw json.RawMessage, path string, evidence json.RawMessa
 		return FunctionCall{}, withMethod(err, "GenerateContent")
 	}
 	if len(values) == 0 {
-		return FunctionCall{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "function call 缺少名称", Raw: raw}
+		return FunctionCall{}, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "function call is missing a name", Raw: raw}
 	}
 	name, err := rawString(values[0], path+"[0]", raw)
 	if err != nil {
@@ -2207,7 +2207,7 @@ func decodeWireStructObject(raw json.RawMessage, path string, evidence json.RawM
 			return nil, withMethod(err, "GenerateContent")
 		}
 		if len(entry) != 2 {
-			return nil, &ProtocolEvidenceError{Method: "GenerateContent", Path: entryPath, Detail: "Struct map entry 字段数量错误", Raw: evidence}
+			return nil, &ProtocolEvidenceError{Method: "GenerateContent", Path: entryPath, Detail: "Struct map entry has the wrong number of fields", Raw: evidence}
 		}
 		key, err := rawString(entry[0], entryPath+"[0]", evidence)
 		if err != nil {
@@ -2231,7 +2231,7 @@ func decodeWireValue(raw json.RawMessage, path string, evidence json.RawMessage)
 	for index := 0; index < 6; index++ {
 		if !isJSONNull(rawAt(fields, index)) {
 			if variant >= 0 {
-				return nil, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "Value 同时设置多个 oneof 字段", Raw: evidence}
+				return nil, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "Value sets multiple oneof fields at once", Raw: evidence}
 			}
 			variant = index
 		}
@@ -2240,13 +2240,13 @@ func decodeWireValue(raw json.RawMessage, path string, evidence json.RawMessage)
 	case 0:
 		code, err := rawInt64(fields[0], path+"[0]", evidence)
 		if err != nil || code != 0 {
-			return nil, &ProtocolEvidenceError{Method: "GenerateContent", Path: path + "[0]", Detail: "null Value 枚举无效", Raw: evidence}
+			return nil, &ProtocolEvidenceError{Method: "GenerateContent", Path: path + "[0]", Detail: "invalid null Value enum", Raw: evidence}
 		}
 		return nil, nil
 	case 1:
 		var number float64
 		if err := json.Unmarshal(fields[1], &number); err != nil {
-			return nil, &ProtocolEvidenceError{Method: "GenerateContent", Path: path + "[1]", Detail: "number Value 无效", Raw: evidence}
+			return nil, &ProtocolEvidenceError{Method: "GenerateContent", Path: path + "[1]", Detail: "invalid number Value", Raw: evidence}
 		}
 		return number, nil
 	case 2:
@@ -2266,7 +2266,7 @@ func decodeWireValue(raw json.RawMessage, path string, evidence json.RawMessage)
 	case 5:
 		return decodeWireList(fields[5], path+"[5]", evidence)
 	default:
-		return nil, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "Value 缺少 oneof 字段", Raw: evidence}
+		return nil, &ProtocolEvidenceError{Method: "GenerateContent", Path: path, Detail: "Value is missing its oneof field", Raw: evidence}
 	}
 }
 
@@ -2693,16 +2693,16 @@ type SafetyRating struct {
 }
 
 // ErrRegionNotSupported 表示 AI Studio 不支持当前出口地区
-var ErrRegionNotSupported = errors.New("AI Studio 不支持当前出口地区，为该账户或全局代理换用支持地区的出口")
+var ErrRegionNotSupported = errors.New("AI Studio does not support the current egress region. Switch this account or the global proxy to an egress in a supported region")
 
 // ErrAgeRequirement 表示账户未满足 AI Studio 的年龄要求
-var ErrAgeRequirement = errors.New("账户未满足 AI Studio 的年龄要求（年满 18 岁），在 Google 账户中核对生日或完成年龄验证")
+var ErrAgeRequirement = errors.New("The account does not meet AI Studio's age requirement (18 or older). Check the birthdate in the Google account or complete age verification")
 
 // ErrWorkspaceDisabled 表示账户所属的 Google Workspace 没有开放 AI Studio
-var ErrWorkspaceDisabled = errors.New("账户所属的 Google Workspace 没有开放 AI Studio，联系组织管理员开启")
+var ErrWorkspaceDisabled = errors.New("The account's Google Workspace has not enabled AI Studio. Ask the organization admin to enable it")
 
 // ErrAccountVerification 表示 Google 要求先验证账户才能继续使用 Gemini API
-var ErrAccountVerification = errors.New("Google 要求先验证该账户才能继续使用 Gemini API，在官网完成账户验证")
+var ErrAccountVerification = errors.New("Google requires account verification before continuing to use the Gemini API. Complete verification on the official site")
 
 const (
 	// AvailableRegionsURL 是官网在出口地区不受支持时跳转的页面
@@ -2722,7 +2722,7 @@ type AccessDenial struct {
 }
 
 func (denial *AccessDenial) Error() string {
-	return fmt.Sprintf("%v，官网跳转 %s", denial.Err, denial.URL)
+	return fmt.Sprintf("%v, official site link: %s", denial.Err, denial.URL)
 }
 
 func (denial *AccessDenial) Unwrap() error {

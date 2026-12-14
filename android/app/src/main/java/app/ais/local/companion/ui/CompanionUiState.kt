@@ -7,18 +7,18 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 enum class MobileTab(val index: String, val label: String) {
-    Overview("01", "枢纽"),
-    Accounts("02", "凭据"),
-    Models("03", "矩阵"),
-    Network("04", "拓扑"),
-    Diagnostics("05", "断层"),
+    Overview("01", "Hub"),
+    Accounts("02", "Accounts"),
+    Models("03", "Models"),
+    Network("04", "Network"),
+    Diagnostics("05", "Diagnostics"),
 }
 
 data class CompanionUiSnapshot(
     val versionName: String = "",
     val runtimeLabel: String = "",
     val serviceState: String = "stopped",
-    val serviceMessage: String = "服务已停止",
+    val serviceMessage: String = "Service stopped",
     val listenPort: Int = 41891,
     val baseUrl: String = "http://127.0.0.1:41891/v1",
     val uptimeMs: Long = 0L,
@@ -141,43 +141,43 @@ fun parseHistoryItems(arr: JSONArray?): List<HistoryItem> {
 }
 
 fun serviceStateUi(state: String): Pair<String, StatusTone> = when (state) {
-    "running" -> "运行正常" to StatusTone.OK
-    "starting" -> "启动中" to StatusTone.WARN
-    "network_recovering" -> "网络恢复中" to StatusTone.WARN
-    "runtime_recovering" -> "核心恢复中" to StatusTone.WARN
-    "stopping" -> "停止中" to StatusTone.WARN
-    "reauth_required" -> "需要重认证" to StatusTone.ERROR
-    "fatal_error", "failed" -> "启动故障" to StatusTone.ERROR
-    "stopped" -> "已停止" to StatusTone.IDLE
-    else -> "未启动" to StatusTone.IDLE
+    "running" -> "Running OK" to StatusTone.OK
+    "starting" -> "Starting" to StatusTone.WARN
+    "network_recovering" -> "Network recovering" to StatusTone.WARN
+    "runtime_recovering" -> "Core recovering" to StatusTone.WARN
+    "stopping" -> "Stopping" to StatusTone.WARN
+    "reauth_required" -> "Re-authentication required" to StatusTone.ERROR
+    "fatal_error", "failed" -> "Startup fault" to StatusTone.ERROR
+    "stopped" -> "Stopped" to StatusTone.IDLE
+    else -> "Not started" to StatusTone.IDLE
 }
 
 fun accountStateUi(state: String): Pair<String, StatusTone> = when (state) {
-    "online_ready" -> "在线就绪" to StatusTone.OK
-    "mock_ready" -> "虚拟就绪" to StatusTone.BRAND
-    "verifying" -> "验证中" to StatusTone.WARN
-    "saved", "stored_offline", "unverified" -> "已加密保存" to StatusTone.IDLE
-    "expired" -> "会话失效" to StatusTone.ERROR
-    "restricted" -> "访问受限" to StatusTone.ERROR
-    "rate_limited" -> "上游限流" to StatusTone.WARN
-    "network_error" -> "网络异常" to StatusTone.WARN
-    "runtime_error", "index_unreadable", "clear_failed", "unsynced" -> "状态异常" to StatusTone.ERROR
-    else -> "未配置" to StatusTone.IDLE
+    "online_ready" -> "Online ready" to StatusTone.OK
+    "mock_ready" -> "Virtual ready" to StatusTone.BRAND
+    "verifying" -> "Verifying" to StatusTone.WARN
+    "saved", "stored_offline", "unverified" -> "Saved encrypted" to StatusTone.IDLE
+    "expired" -> "Session expired" to StatusTone.ERROR
+    "restricted" -> "Access restricted" to StatusTone.ERROR
+    "rate_limited" -> "Upstream rate limited" to StatusTone.WARN
+    "network_error" -> "Network error" to StatusTone.WARN
+    "runtime_error", "index_unreadable", "clear_failed", "unsynced" -> "Status error" to StatusTone.ERROR
+    else -> "Not configured" to StatusTone.IDLE
 }
 
 fun healthStateUi(value: String): Pair<String, StatusTone> = when (value.lowercase()) {
-    "ok", "healthy", "ready" -> "正常" to StatusTone.OK
-    "online_ready" -> "在线就绪" to StatusTone.OK
-    "assumed_ready" -> "假定就绪" to StatusTone.BRAND
-    "verifying", "saved", "degraded", "rate_limited", "network_recovering", "runtime_recovering" -> "恢复/待验" to StatusTone.WARN
-    "stopped", "not_started", "empty", "idle", "" -> "未激活" to StatusTone.IDLE
+    "ok", "healthy", "ready" -> "OK" to StatusTone.OK
+    "online_ready" -> "Online ready" to StatusTone.OK
+    "assumed_ready" -> "Assumed ready" to StatusTone.BRAND
+    "verifying", "saved", "degraded", "rate_limited", "network_recovering", "runtime_recovering" -> "Recovering / unverified" to StatusTone.WARN
+    "stopped", "not_started", "empty", "idle", "" -> "Inactive" to StatusTone.IDLE
     else -> value to StatusTone.ERROR
 }
 
 fun envSourceCn(src: String): String = when (src) {
-    "egress" -> "出口探测"
-    "host" -> "设备透传"
-    "os" -> "系统地区"
-    "fallback" -> "安全兜底"
+    "egress" -> "Egress probe"
+    "host" -> "Device passthrough"
+    "os" -> "System region"
+    "fallback" -> "Safe fallback"
     else -> src
 }
